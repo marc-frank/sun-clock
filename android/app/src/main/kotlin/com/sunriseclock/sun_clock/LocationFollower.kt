@@ -122,9 +122,13 @@ object LocationFollower {
         if (abs(lat - p.lat) < threshold && abs(lon - p.lon) < threshold) return null
 
         // The place name came from the app's time-zone lookup; drop it once
-        // the phone is more than ~25 km away and show coordinates instead.
-        val far = abs(lat - p.lat) > 0.25 || abs(lon - p.lon) > 0.25
-        val label = if (far || p.label.isEmpty()) coordLabel(lat, lon, p.precise) else p.label
+        // the phone is more than ~25 km from where the app set it (not from
+        // the last fix: a trip in small steps must count too) and show
+        // coordinates instead. Coordinates follow every move from then on.
+        val dLon = abs(lon - p.labelLon).let { if (it > 180) 360 - it else it }
+        val far = abs(lat - p.labelLat) > 0.25 || dLon > 0.25
+        val named = p.label.isNotEmpty() && p.label != coordLabel(p.lat, p.lon, p.precise)
+        val label = if (far || !named) coordLabel(lat, lon, p.precise) else p.label
         return p.copy(lat = lat, lon = lon, label = label)
     }
 

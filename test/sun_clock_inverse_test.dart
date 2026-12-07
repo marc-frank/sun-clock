@@ -99,4 +99,22 @@ void main() {
           lessThanOrEqualTo(1));
     }
   });
+
+  test('polar night round-trips across 00:00 UTC', () {
+    // Utqiaġvik: the local day (AKST) runs 09:00–09:00 UTC, across 00:00 UTC
+    // and far from the solar noon (22:27 UTC).
+    const uLat = 71.29, uLon = -156.79;
+    final zone = zoneAt(uLat, uLon);
+    for (var min = 0; min < 24 * 60; min += 10) {
+      final t = tz.TZDateTime(zone, 2026, 12, 21, 0, min);
+      final reading = sunClock(t, uLat, uLon);
+      expect(reading.mode, SunClockMode.solarTimeFallback);
+      final back = onLocalDay(reading.sunTime, 2026, 12, 21,
+          la: uLat, lo: uLon, zone: zone);
+      expect(back.where((b) => b.difference(t).inSeconds.abs() <= 1),
+          hasLength(1),
+          reason: 'local ${t.hour}:${t.minute}, got $back');
+      expect(back, hasLength(1));
+    }
+  });
 }

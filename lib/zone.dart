@@ -9,6 +9,8 @@ import 'package:lat_lng_to_timezone/lat_lng_to_timezone.dart' as tzmap;
 import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
+import 'l10n/l10n.dart';
+
 bool _initialized = false;
 
 /// Zones the map data still calls by an old name, shown by today's name.
@@ -55,9 +57,18 @@ String utcOffsetLabel(DateTime t, tz.Location zone) {
   return 'UTC$sign${m ~/ 60}${mm == 0 ? '' : ':${mm.toString().padLeft(2, '0')}'}';
 }
 
-/// Human name of a zone: "Europe/Berlin" → "Berlin".
-String zoneCity(tz.Location zone) {
-  final n = zone.name;
-  if (n.startsWith('Etc/')) return 'Sea';
-  return n.split('/').last.replaceAll('_', ' ');
+/// The nautical zones [zoneAt] falls back to over the open sea.
+bool isSeaZone(tz.Location zone) => zone.name.startsWith('Etc/');
+
+/// Human name of a zone: "Europe/Berlin" → "Berlin". Over the open sea it is
+/// [l]'s word for that ("Open sea"); English when [l] is not given.
+String zoneCity(tz.Location zone, [AppLocalizations? l]) {
+  if (isSeaZone(zone)) return l?.openSea ?? 'Open sea';
+  return zone.name.split('/').last.replaceAll('_', ' ');
 }
+
+/// How screens name the zone itself: the city of its IANA id ("Berlin",
+/// "Buenos Aires"), or for the nautical zones their offset at [t] ("UTC+5"),
+/// since an id like Etc/GMT-5 has the sign inverted.
+String zoneLabel(tz.Location zone, DateTime t) =>
+    isSeaZone(zone) ? utcOffsetLabel(t, zone) : zoneCity(zone);

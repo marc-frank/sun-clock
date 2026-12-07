@@ -19,9 +19,19 @@
     <string name="channel_description">"Affiche l'heure du soleil actuelle dans la barre d'état."</string>
     <string name="widget_name_sun">Heure du soleil</string>
     <string name="widget_name_local">Heure locale</string>
+    <string name="widget_sun_spoken">Heure du soleil %1$s</string>
     <string name="widget_offset_ahead">"heure du soleil %1$s d'avance"</string>
     <string name="widget_offset_behind">heure du soleil %1$s de retard</string>
     <string name="widget_offset_same">"heure du soleil à l'heure"</string>
     <string name="notif_day_hour">heure de jour = %1$d min</string>
     <string name="notif_night_hour">heure de nuit = %1$d min</string>
+    <string name="widget_in">dans %1$s</string>
+    <string name="widget_since_sunrise">%1$s depuis le lever</string>
+    <string name="widget_since_sunset">%1$s depuis le coucher</string>
+    <string name="widget_day_left">reste %1$d %% du jour</string>
+    <string name="widget_night_left">reste %1$d %% de la nuit</string>
+    <string name="widget_day_passed">jour écoulé à %1$d %%</string>
+    <string name="widget_night_passed">nuit écoulée à %1$d %%</string>
+    <string name="widget_day_length">jour de %1$s</string>
+    <string name="widget_night_length">nuit de %1$s</string>
 </resources>

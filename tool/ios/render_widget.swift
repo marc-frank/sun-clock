@@ -32,24 +32,35 @@ struct Render {
         both.labels = true
         both.progress = true
         both.offset = true
+        both.switchTime = true
+        both.percent = true
         var stacked = WidgetSettings()
         stacked.clocks = "both"
         stacked.labels = true
         stacked.place = true
         stacked.background = 0xFFFF_F8E1
         stacked.textColor = 0xDE00_0000
+        stacked.progress = true
+        stacked.switchTime = true
+        stacked.count = "up"
+        var ring = WidgetSettings()
+        ring.progress = true
 
         // Outside a widget, containerBackground and the system's 16 pt content
         // margins don't apply: add both by hand for the home-screen sizes.
         func home(_ s: WidgetSettings) -> AnyView {
             AnyView(HomeWidgetView(entry: entry(s)).padding(16).background(argb(s.background)))
         }
+        // StandBy leaves the background out and puts the content on black.
+        let standby = AnyView(HomeWidgetView(entry: entry(stacked), backgroundShown: false)
+            .padding(16).background(Color.black))
         let views: [(String, AnyView, CGSize)] = [
             ("small-default", home(WidgetSettings()), CGSize(width: 170, height: 170)),
             ("medium-side", home(both), CGSize(width: 364, height: 170)),
             ("small-stacked-light", home(stacked), CGSize(width: 170, height: 170)),
+            ("standby-stacked-light", standby, CGSize(width: 170, height: 170)),
             ("lock-rectangular", AnyView(RectangularWidgetView(entry: entry(WidgetSettings()))), CGSize(width: 172, height: 76)),
-            ("lock-circular", AnyView(CircularWidgetView(entry: entry(WidgetSettings()))), CGSize(width: 76, height: 76)),
+            ("lock-circular", AnyView(CircularWidgetView(entry: entry(ring))), CGSize(width: 76, height: 76)),
             ("lock-inline", AnyView(InlineWidgetView(entry: entry(WidgetSettings()))), CGSize(width: 200, height: 24)),
         ]
         for (name, view, size) in views {

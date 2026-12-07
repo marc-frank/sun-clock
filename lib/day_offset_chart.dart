@@ -11,16 +11,23 @@ import 'l10n/l10n.dart';
 import 'year_data.dart';
 import 'zone.dart';
 
-/// "+1h", "−30m", "0" for the offset chart's y axis.
-String offsetAxisLabel(double v) {
+/// "+1h", "−30m", "−1h30", "0" for the offset chart's y axis, with the
+/// language's short units.
+String offsetAxisLabel(AppLocalizations l, double v) {
   final m = v.round();
   if (m == 0) return '0';
   final sign = m > 0 ? '+' : '−';
   final a = m.abs();
-  if (a < 60) return '$sign${a}m';
-  if (a % 60 == 0) return '$sign${a ~/ 60}h';
-  return '$sign${a ~/ 60}h${two(a % 60)}';
+  if (a < 60) return '$sign${l.axisMinutes('$a')}';
+  if (a % 60 == 0) return '$sign${l.axisHours('${a ~/ 60}')}';
+  return '$sign${l.axisHoursMinutes('${a ~/ 60}', two(a % 60))}';
 }
+
+/// The widest y labels of the three stacked charts (sun times, offset, hour
+/// length). Each chart measures all of them, so their label slots are equally
+/// wide in every language and the plots, and their "today" lines, line up.
+List<String> chartLabelSamples(AppLocalizations l) =>
+    ['24:00', l.axisMinutes('120'), offsetAxisLabel(l, -150)];
 
 /// "23 min ahead", "1 h 5 min behind" or "in step".
 String offsetText(AppLocalizations l, double minutes) {
@@ -41,10 +48,16 @@ class DayOffsetSection extends StatefulWidget {
   final tz.Location zone;
   final DateTime? day;
   final DateTime Function() clock;
-  final Widget Function(
-      String title, String subtitle, List<Widget> legend, Widget chart) section;
 
-  /// For a short panel: "Now: …" joins the subtitle instead of taking a
+  /// Lays the card out. [trailing] is the live "Now: …" value of a compact
+  /// card, shown on the title line where it is cut off last;
+  /// [subtitleReserve] are the other subtitles the card switches to while a
+  /// year chart is scrubbed, so it can keep the height of the tallest.
+  final Widget Function(
+      String title, String subtitle, List<Widget> legend, Widget chart,
+      {String? trailing, List<String> subtitleReserve}) section;
+
+  /// For a short panel: "Now: …" goes on the title line instead of taking a
   /// line of its own, and the zone (shown on the sunrise chart) is left out.
   final bool compact;
 
@@ -95,24 +108,28 @@ class _DayOffsetSectionState extends State<DayOffsetSection> {
     final style = Theme.of(context).textTheme.bodySmall;
 
     final dayName = isToday ? l.offsetToday : dayMonthLabel(l, date);
-    final nowText = isToday
-        ? l.offsetNow(
-            offsetText(l, offsetAt(now, widget.lat, widget.lon, widget.zone)))
-        : null;
+    // Always worked out, also for another day: its hidden slot keeps the
+    // legend's height while a year chart is scrubbed.
+    final nowValue = l.offsetNow(
+        offsetText(l, offsetAt(now, widget.lat, widget.lon, widget.zone)));
     return widget.section(
       l.offsetTitle,
       widget.compact
-          ? [dayName, if (nowText != null) nowText].join(' · ')
-          : l.offsetSubtitle(dayName, widget.zone.name),
+          ? dayName
+          : l.offsetSubtitle(dayName, zoneLabel(widget.zone, DateTime.now())),
       [
         _Swatch(dayColor, l.legendAhead),
         _Swatch(nightColor, l.legendBehind),
-        if (isToday && !widget.compact)
-          Text(
-              l.offsetNow(offsetText(
-                  l, offsetAt(now, widget.lat, widget.lon, widget.zone))),
-              style: style?.copyWith(
-                  fontWeight: FontWeight.w600, fontFeatures: tabular)),
+        if (!widget.compact)
+          Visibility(
+            visible: isToday,
+            maintainSize: true,
+            maintainAnimation: true,
+            maintainState: true,
+            child: Text(nowValue,
+                style: style?.copyWith(
+                    fontWeight: FontWeight.w600, fontFeatures: tabular)),
+          ),
       ],
       DayOffsetChart(
         points: points,
@@ -122,8 +139,28 @@ class _DayOffsetSectionState extends State<DayOffsetSection> {
             ? local.hour + local.minute / 60 + local.second / 3600
             : null,
       ),
+      trailing: widget.compact && isToday ? nowValue : null,
+      subtitleReserve: widget.compact
+          ? const []
+          : [
+              l.offsetSubtitle(
+                  l.offsetToday, zoneLabel(widget.zone, DateTime.now())),
+              l.offsetSubtitle(
+                  _longestDayName(l), zoneLabel(widget.zone, DateTime.now())),
+            ],
     );
   }
+}
+
+/// The date label with the most letters ("28 September"), to reserve room
+/// for any day's subtitle.
+String _longestDayName(AppLocalizations l) {
+  var longest = '';
+  for (var m = 1; m <= 12; m++) {
+    final s = dayMonthLabel(l, DateTime.utc(2000, m, 28));
+    if (s.length > longest.length) longest = s;
+  }
+  return longest;
 }
 
 class _Swatch extends StatelessWidget {
@@ -147,9 +184,6 @@ class _Swatch extends StatelessWidget {
     ]);
   }
 }
-
-/// Width of the y-axis labels, as in the year charts.
-const double _leftReserved = 40;
 
 class DayOffsetChart extends StatelessWidget {
   final List<OffsetPoint?> points;
@@ -191,8 +225,10 @@ class DayOffsetChart extends StatelessWidget {
         ?.copyWith(color: theme.colorScheme.onSurfaceVariant);
     final grid = theme.colorScheme.outlineVariant.withValues(alpha: 0.4);
 
+    // The label goes on the side of the line with more room: fl_chart clips
+    // it at the plot's edge, so late in the day it goes to the left.
     VerticalLine marker(double x, Color color, String text,
-            {Alignment align = Alignment.bottomRight}) =>
+            {bool top = false}) =>
         VerticalLine(
           x: x,
           color: color,
@@ -200,7 +236,9 @@ class DayOffsetChart extends StatelessWidget {
           dashArray: [4, 4],
           label: VerticalLineLabel(
             show: true,
-            alignment: align,
+            alignment: x > 12
+                ? (top ? Alignment.topLeft : Alignment.bottomLeft)
+                : (top ? Alignment.topRight : Alignment.bottomRight),
             labelResolver: (_) => text,
             style: labelStyle?.copyWith(color: color),
           ),
@@ -208,13 +246,34 @@ class DayOffsetChart extends StatelessWidget {
 
     bool inDay(double? h) => h != null && h > 0 && h < 24;
 
-    return LayoutBuilder(builder: (context, box) {
-      final interval = axisStep(baseStep, span + baseStep / 2, box.maxHeight,
-          const [15, 30, 60, 120, 180, 360]);
+    // For a screen reader, which cannot see the curve: its lowest and
+    // highest value (lo and hi above also take in zero). The "now" value is
+    // in the legend as text.
+    final values = [
+      for (final p in points)
+        if (p != null) p.minutes
+    ];
+    final summary = values.isEmpty
+        ? l.offsetTitle
+        : l.chartRange(
+            l.offsetTitle,
+            offsetText(l, values.reduce((a, b) => a < b ? a : b)),
+            offsetText(l, values.reduce((a, b) => a > b ? a : b)));
+
+    final chart = LayoutBuilder(builder: (context, box) {
       // The range keeps the fine step; a short chart only labels fewer
       // lines.
       final minY = ((lo - baseStep / 4) / baseStep).floorToDouble() * baseStep;
       final maxY = ((hi + baseStep / 4) / baseStep).ceilToDouble() * baseStep;
+      // Room for the labels this range can get (the coarser steps label
+      // fewer of the same lines, or ones as wide).
+      final m = axisMetrics(context, labelStyle, [
+        for (var v = minY; v <= maxY; v += baseStep) offsetAxisLabel(l, v),
+        ...chartLabelSamples(l),
+      ]);
+      final interval = axisStep(baseStep, span + baseStep / 2, box.maxHeight,
+          const [15, 30, 60, 120, 180, 360],
+          minGap: m.minGap, bottomReserved: m.bottom);
       return AnimatedYRange(
         min: minY,
         max: maxY,
@@ -245,25 +304,29 @@ class DayOffsetChart extends StatelessWidget {
               leftTitles: AxisTitles(
                 sideTitles: SideTitles(
                   showTitles: true,
-                  reservedSize: _leftReserved,
+                  reservedSize: m.left,
                   interval: interval,
                   getTitlesWidget: (v, meta) => !onInterval(v, interval)
                       ? const SizedBox.shrink()
                       : Padding(
-                          padding: const EdgeInsets.only(right: 6),
-                          child: Text(offsetAxisLabel(v),
-                              style: labelStyle, textAlign: TextAlign.right),
+                          padding: const EdgeInsets.only(right: axisLabelGap),
+                          child: Text(offsetAxisLabel(l, v),
+                              style: labelStyle,
+                              textAlign: TextAlign.right,
+                              maxLines: 1,
+                              softWrap: false),
                         ),
                 ),
               ),
               bottomTitles: AxisTitles(
                 sideTitles: SideTitles(
                   showTitles: true,
-                  reservedSize: 22,
+                  reservedSize: m.bottom,
                   interval: 6,
                   getTitlesWidget: (v, meta) => Padding(
-                    padding: const EdgeInsets.only(top: 6),
-                    child: Text(two(v.round()), style: labelStyle),
+                    padding: const EdgeInsets.only(top: axisLabelGap),
+                    child: Text(two(v.round()),
+                        style: labelStyle, maxLines: 1, softWrap: false),
                   ),
                 ),
               ),
@@ -302,12 +365,14 @@ class DayOffsetChart extends StatelessWidget {
                   marker(sunset!, const Color(0xFFFF7043), '↓'),
                 if (nowHour != null)
                   marker(nowHour!, theme.colorScheme.onSurface, l.nowLabel,
-                      align: Alignment.topRight),
+                      top: true),
               ],
             ),
           ),
         ),
       );
     });
+    return Semantics(
+        container: true, label: summary, child: ExcludeSemantics(child: chart));
   }
 }

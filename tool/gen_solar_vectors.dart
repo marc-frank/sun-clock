@@ -45,6 +45,29 @@ const cases = <(String, String, double, double)>[
   ('tromso-after-polar-night', '2027-01-15T10:45:00Z', 69.65, 18.96),
   ('tromso-before-midnight-sun', '2026-05-17T21:30:00Z', 69.65, 18.96),
   ('tromso-midnight-sun', '2026-05-23T21:30:00Z', 69.65, 18.96),
+  // The last night before and the first night after the midnight sun: the
+  // sun dips only around solar midnight, 12 h from the noon the event
+  // search starts at, and at noon the declination says "no event".
+  ('tromso-last-sunrise-before-midnight-sun', '2026-05-18T10:00:00Z', 69.65,
+      18.96),
+  ('tromso-last-night-before-midnight-sun', '2026-05-17T22:40:00Z', 69.65,
+      18.96),
+  ('tromso-first-sunset-after-midnight-sun', '2026-07-25T12:00:00Z', 69.65,
+      18.96),
+  ('tromso-first-night-after-midnight-sun', '2026-07-25T22:50:00Z', 69.65,
+      18.96),
+  ('kiruna-last-sunrise-before-midnight-sun', '2026-05-27T10:00:00Z', 67.8557,
+      20.2253),
+  ('kiruna-first-sunset-after-midnight-sun', '2026-07-16T12:00:00Z', 67.8557,
+      20.2253),
+  // The fallback far from the UTC date's noon and across 00:00 UTC, where a
+  // fixed noon per day (the old rule) stepped and the ports disagreed.
+  ('utqiagvik-polar-night-early-utc', '2026-12-21T05:00:00Z', 71.29, -156.79),
+  ('utqiagvik-polar-night-before-utc-midnight', '2026-12-21T23:59:59Z', 71.29,
+      -156.79),
+  ('utqiagvik-polar-night-utc-midnight', '2026-12-22T00:00:00Z', 71.29,
+      -156.79),
+  ('svalbard-polar-day-solar-midnight', '2026-06-21T23:00:00Z', 78.22, 15.65),
   // Near the Antarctic circle.
   ('antarctic-circle-june', '2026-06-21T03:00:00Z', -66.6, 140.0),
   ('antarctic-circle-december', '2026-12-21T12:00:00Z', -66.6, 140.0),
@@ -61,6 +84,11 @@ const cases = <(String, String, double, double)>[
   ('dateline-west-day', '2026-08-01T23:50:00Z', 10.0, -179.9),
   ('dateline-west-polar-night', '2026-12-21T23:00:00Z', 72.0, -179.5),
   ('dateline-east-polar-day', '2026-06-21T00:30:00Z', 71.0, 179.5),
+  // Near ±180° a date's noon falls on the next or previous date (with the
+  // equation of time at -14 min in February, +16 min in November), so the
+  // noons around the instant come from two dates back or ahead.
+  ('dateline-west-polar-day-early-utc', '2026-02-10T00:05:00Z', -80.0, -179.9),
+  ('dateline-east-polar-day-late-utc', '2026-11-03T23:55:00Z', -80.0, 179.9),
 ];
 
 String? _iso(DateTime? t) => t?.toUtc().toIso8601String();
@@ -73,13 +101,6 @@ void main() {
     final p = solarParams(jd);
     final noon = solarNoon(instant, lon);
     final r = sunClock(instant, lat, lon);
-    // In the fallback the Kotlin service uses the nearest solar noon, the
-    // Dart app the noon of the instant's UTC date. They agree (to the ms)
-    // only within 12 h of that noon, so keep fallback cases there.
-    if (r.mode == SunClockMode.solarTimeFallback &&
-        instant.difference(noon).abs() >= const Duration(hours: 12)) {
-      throw StateError('$name: fallback instant 12 h or more from solar noon');
-    }
     out.add({
       'name': name,
       'instant': _iso(instant),

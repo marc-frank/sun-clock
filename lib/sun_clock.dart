@@ -9,7 +9,15 @@ enum SunClockMode {
   normal,
 
   /// Polar day/night (or a sun event more than a day away): the clock falls
-  /// back to apparent solar time, 12:00 = solar noon, with equal hours.
+  /// back to solar time, 12:00 = solar noon, with the 24 hours spread evenly
+  /// from one solar noon to the next (see [solarNoonsAround]).
+  ///
+  /// At the first and last sunrise or sunset of polar day or night the clock
+  /// switches between the two rules and can jump by several hours: the last
+  /// short day before polar night runs 06:00–18:00 in minutes around noon,
+  /// then solar time reads about 12:10. A continuous rule (zero-length days
+  /// at each solar noon) would instead jump 12 hours every day of polar
+  /// night, so the jump twice a year is kept.
   solarTimeFallback,
 }
 
@@ -112,14 +120,18 @@ SunClockReading _reading(DateTime nowUtc, SunEvent? prev, SunEvent? next,
     );
   }
 
-  // Fallback: apparent solar time, 12:00 at solar noon.
-  final noon = solarNoon(nowUtc, lon);
-  final micros = (12 * _sunHour + nowUtc.difference(noon).inMicroseconds) %
+  // Fallback: solar time, 12:00 at solar noon, the 24 hours spread evenly
+  // to the next noon. Noons are 24 h ± up to half a minute apart, so this
+  // has no step anywhere (a fixed noon per day would step back at the switch).
+  final (noon, nextNoon) = solarNoonsAround(nowUtc, lon);
+  final span = nextNoon.difference(noon).inMicroseconds;
+  final fraction = nowUtc.difference(noon).inMicroseconds / span;
+  final micros = (12 * _sunHour + fraction * 24 * _sunHour).round() %
       (24 * _sunHour);
   return SunClockReading(
     sunTime: Duration(microseconds: micros),
     isDay: lat * _declinationSign(nowUtc) > 0,
-    realMinutesPerSunHour: 60,
+    realMinutesPerSunHour: span / 24 / Duration.microsecondsPerMinute,
     previous: null,
     next: null,
     mode: SunClockMode.solarTimeFallback,
@@ -163,6 +175,26 @@ class SunClockCache {
 double _declinationSign(DateTime utc) =>
     solarParams(julianDay(utc)).declination;
 
+/// The solar noons of consecutive UTC dates on either side of [nowUtc]:
+/// the last at or before it and the first after it. Near ±180° longitude a
+/// date's noon can fall on the date before or after, so it steps from the
+/// instant's own date until the pair brackets the instant. The Kotlin and
+/// Swift ports pick the same pair from their list of noons.
+(DateTime, DateTime) solarNoonsAround(DateTime nowUtc, double lon) {
+  var day = DateTime.utc(nowUtc.year, nowUtc.month, nowUtc.day);
+  var noon = solarNoon(day, lon);
+  while (noon.isAfter(nowUtc)) {
+    day = DateTime.utc(day.year, day.month, day.day - 1);
+    noon = solarNoon(day, lon);
+  }
+  while (true) {
+    final next = solarNoon(DateTime.utc(day.year, day.month, day.day + 1), lon);
+    if (next.isAfter(nowUtc)) return (noon, next);
+    day = DateTime.utc(day.year, day.month, day.day + 1);
+    noon = next;
+  }
+}
+
 /// The instants in [from, to) at which the clock reads [sunTime]: the
 /// inverse of [sunClock]. Usually one per day, but a local day that is
 /// shorter or longer than a sun day (DST changes, or days and nights
@@ -195,19 +227,26 @@ List<DateTime> instantsForSunTime(
     if (inRange(t)) out.add(t);
   }
 
-  // Solar-time fallback: the clock measures from the solar noon of the UTC
-  // date it is read on, so each UTC date has exactly one candidate. Keep it
-  // only where the clock really is in fallback mode.
-  for (var d = DateTime.utc(fromUtc.year, fromUtc.month, fromUtc.day - 1);
-      d.isBefore(toUtc);
-      d = d.add(const Duration(days: 1))) {
-    final noon = solarNoon(d, lon).difference(d).inMicroseconds;
-    final t = d.add(Duration(
-        microseconds: (noon - 12 * _sunHour + target) % (24 * _sunHour)));
+  // Solar-time fallback: the clock spreads 12:00 → 12:00 over the span
+  // from one solar noon to the next (see [solarNoonsAround]), so each pair
+  // of consecutive noons has exactly one candidate. Keep it only where the
+  // clock really is in fallback mode. The dates start two days early
+  // because near ±180° a date's noon can fall on the next date, and run
+  // until a noon at or after the end.
+  final offset = (target - 12 * _sunHour) % (24 * _sunHour);
+  var day = DateTime.utc(fromUtc.year, fromUtc.month, fromUtc.day - 2);
+  var noon = solarNoon(day, lon);
+  while (noon.isBefore(toUtc)) {
+    day = DateTime.utc(day.year, day.month, day.day + 1);
+    final next = solarNoon(day, lon);
+    final span = next.difference(noon).inMicroseconds;
+    final t = noon.add(Duration(
+        microseconds: (span * (offset / (24 * _sunHour))).round()));
     if (inRange(t) &&
         sunClock(t, lat, lon).mode == SunClockMode.solarTimeFallback) {
       out.add(t);
     }
+    noon = next;
   }
   out.sort();
   return out;

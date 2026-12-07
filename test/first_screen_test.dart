@@ -68,7 +68,7 @@ void main() {
       expect(find.byTooltip(tip), findsOneWidget);
     }
     final location = find.ancestor(
-        of: find.textContaining('Europe/Berlin'),
+        of: find.textContaining('Berlin (UTC+'),
         matching: find.byType(Semantics));
     expect(
         tester.getSemantics(location.first),

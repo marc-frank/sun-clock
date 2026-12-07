@@ -7,11 +7,13 @@ import 'l10n/l10n.dart';
 import 'location_model.dart';
 import 'sun_clock.dart';
 import 'world_map.dart';
+import 'year_charts.dart' show gridPanelPadding;
 import 'year_data.dart';
 import 'zone.dart';
 
 /// Zoom shared by the panel and the full-screen map, so maximizing and
-/// coming back keep the same view.
+/// coming back keep the same view. Only the user's zooming sets it, not a
+/// map that follows the other one.
 double _sharedZoom = 5;
 
 /// The map with a centre pin. The point under the pin is the location; every
@@ -29,6 +31,9 @@ class SunMapState extends State<SunMap> {
   final _map = MapController();
   bool _ready = false;
   bool _picking = false; // the model change came from this map
+
+  /// The location changed while this map was covered by another page.
+  bool _stale = false;
 
   LocationModel get model => widget.model;
 
@@ -53,8 +58,27 @@ class SunMapState extends State<SunMap> {
     super.dispose();
   }
 
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Runs again when the page above (the full-screen map) is closed, as
+    // build depends on the route: catch up with what was picked there.
+    if (_stale && ModalRoute.of(context)?.isCurrent != false) {
+      _stale = false;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _follow();
+      });
+    }
+  }
+
   void _follow() {
     if (_picking || !_ready || !model.hasPosition) return;
+    // Under another page (the full-screen map being dragged) nobody sees
+    // this map: moving it would only render tiles for nothing.
+    if (ModalRoute.of(context)?.isCurrent == false) {
+      _stale = true;
+      return;
+    }
     final c = _map.camera.center;
     final p = LatLng(model.latitude!, model.longitude!);
     // The map repeats east–west, so compare longitudes modulo 360°.
@@ -82,10 +106,12 @@ class SunMapState extends State<SunMap> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final data = _data;
+    // Makes didChangeDependencies run when the route is covered or shown.
+    ModalRoute.of(context);
     final start = model.hasPosition
         ? LatLng(model.latitude!, model.longitude!)
         : const LatLng(20, 0);
-    return Stack(children: [
+    final map = Stack(children: [
       FlutterMap(
         mapController: _map,
         options: MapOptions(
@@ -100,8 +126,10 @@ class SunMapState extends State<SunMap> {
           // The map repeats east–west without limit; the model folds the
           // longitude back into ±180°.
           onPositionChanged: (camera, hasGesture) {
-            _sharedZoom = camera.zoom;
+            // Moves made in code (following the other map) report here too;
+            // they must not overwrite the zoom the user chose there.
             if (hasGesture) {
+              _sharedZoom = camera.zoom;
               _pick(camera.center.latitude, camera.center.longitude);
             }
           },
@@ -136,6 +164,20 @@ class SunMapState extends State<SunMap> {
         ),
       ),
     ]);
+    // A screen reader hears the place under the pin instead of the map's
+    // tiles and labels, which it cannot use.
+    return ListenableBuilder(
+      listenable: model,
+      builder: (context, child) => Semantics(
+        container: true,
+        label: model.hasPosition
+            ? '${coords(model.latitude!, model.longitude!, approximate: model.isApproximate)}'
+                ' · ${zoneCity(model.zone!, context.l10n)}'
+            : context.l10n.dragMapToPick,
+        child: ExcludeSemantics(child: child),
+      ),
+      child: map,
+    );
   }
 }
 
@@ -143,7 +185,11 @@ class SunMapState extends State<SunMap> {
 class _GpsButton extends StatelessWidget {
   final LocationModel model;
   final bool extended;
-  const _GpsButton({required this.model, this.extended = false});
+
+  /// Smaller, for the header of a grid panel.
+  final bool dense;
+  const _GpsButton(
+      {required this.model, this.extended = false, this.dense = false});
 
   @override
   Widget build(BuildContext context) {
@@ -162,6 +208,7 @@ class _GpsButton extends StatelessWidget {
               )
             : IconButton(
                 tooltip: context.l10n.myLocation,
+                visualDensity: dense ? VisualDensity.compact : null,
                 onPressed: model.useGps,
                 icon: icon,
               );
@@ -196,45 +243,79 @@ class _MapPanelState extends State<MapPanel> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final model = widget.model;
+    // In the wide grid (no height of its own) the header matches the chart
+    // panels beside it: their padding, title size and one line.
+    final compact = widget.height == null;
+    final muted = theme.textTheme.bodySmall?.copyWith(
+        color: theme.colorScheme.onSurfaceVariant, fontFeatures: tabular);
+    String place() => model.hasPosition
+        ? '${coords(model.latitude!, model.longitude!, approximate: model.isApproximate)}'
+            ' · ${zoneCity(model.zone!, context.l10n)}'
+        : context.l10n.dragMapToPick;
+    final buttons = [
+      _GpsButton(model: model, dense: compact),
+      IconButton(
+        tooltip: context.l10n.fullScreenMap,
+        visualDensity: compact ? VisualDensity.compact : null,
+        onPressed: _maximize,
+        icon: const Icon(Icons.open_in_full),
+      ),
+    ];
+    final header = compact
+        ? Padding(
+            // The buttons sit in the top padding; the title starts where
+            // the chart titles do.
+            padding: EdgeInsets.only(left: gridPanelPadding.left, right: 4),
+            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Expanded(
+                child: Padding(
+                  padding: EdgeInsets.only(top: gridPanelPadding.top),
+                  child: ListenableBuilder(
+                    listenable: model,
+                    builder: (context, _) => Text.rich(
+                      TextSpan(children: [
+                        TextSpan(
+                            text: context.l10n.location,
+                            style: theme.textTheme.titleSmall),
+                        TextSpan(text: '  ${place()}', style: muted),
+                      ]),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ),
+              ),
+              ...buttons,
+            ]),
+          )
+        : Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 4, 8),
+            child: Row(children: [
+              Expanded(
+                child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(context.l10n.location,
+                          style: theme.textTheme.titleMedium),
+                      ListenableBuilder(
+                        listenable: model,
+                        builder: (context, _) => Text(place(),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: muted),
+                      ),
+                    ]),
+              ),
+              ...buttons,
+            ]),
+          );
     return Card(
       elevation: 0,
-      margin: widget.height == null ? EdgeInsets.zero : null,
+      margin: compact ? EdgeInsets.zero : null,
       clipBehavior: Clip.antiAlias,
       color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.35),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 4, 8),
-          child: Row(children: [
-            Expanded(
-              child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(context.l10n.location,
-                        style: theme.textTheme.titleMedium),
-                    ListenableBuilder(
-                      listenable: model,
-                      builder: (context, _) => Text(
-                        model.hasPosition
-                            ? '${coords(model.latitude!, model.longitude!, approximate: model.isApproximate)}'
-                                ' · ${zoneCity(model.zone!)}'
-                            : context.l10n.dragMapToPick,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
-                            fontFeatures: tabular),
-                      ),
-                    ),
-                  ]),
-            ),
-            _GpsButton(model: model),
-            IconButton(
-              tooltip: context.l10n.fullScreenMap,
-              onPressed: _maximize,
-              icon: const Icon(Icons.open_in_full),
-            ),
-          ]),
-        ),
+        header,
         if (widget.height != null)
           SizedBox(
               height: widget.height, child: SunMap(key: _map, model: model))
@@ -328,7 +409,7 @@ class _LivePreview extends StatelessWidget {
                   height: 56,
                   child: CustomPaint(
                       painter: DialPainter(r.sunTime, theme,
-                          labels: false, minuteHands: false)),
+                          labels: false, minuteHands: false, isDay: r.isDay)),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -354,7 +435,7 @@ class _LivePreview extends StatelessWidget {
                           style: muted?.copyWith(fontFeatures: tabular),
                         ),
                         Text(
-                            '${coords(lat, lon, approximate: model.isApproximate)} · ${zoneCity(zone)}',
+                            '${coords(lat, lon, approximate: model.isApproximate)} · ${zoneCity(zone, l)}',
                             style: muted,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis),

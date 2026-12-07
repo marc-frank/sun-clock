@@ -26,7 +26,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
-import kotlin.math.ceil
+import kotlin.math.abs
 import kotlin.math.floor
 
 /**
@@ -54,7 +54,6 @@ class SunClockService : Service() {
     companion object {
         private const val CHANNEL_ID = "sun_time"
         private const val NOTIFICATION_ID = 1
-        private const val DAY_MS = 86_400_000L
         /** Notification.EXTRA_REQUEST_PROMOTED_ONGOING (a constant from 36.1 on). */
         private const val EXTRA_REQUEST_PROMOTED = "android.requestPromotedOngoing"
 
@@ -82,6 +81,41 @@ class SunClockService : Service() {
         fun stop(c: Context) {
             c.stopService(Intent(c, SunClockService::class.java))
         }
+
+        /**
+         * The notification can be seen: notifications are allowed for the
+         * app and its channel isn't blocked. Otherwise the service would run
+         * (and follow the location) with nothing to show for it. The clock
+         * stays switched on, so it comes back when the app is next opened.
+         */
+        fun canShow(c: Context): Boolean {
+            val nm = c.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            if (!nm.areNotificationsEnabled()) return false
+            if (Build.VERSION.SDK_INT >= 26) {
+                val ch = nm.getNotificationChannel(CHANNEL_ID)
+                if (ch != null && ch.importance == NotificationManager.IMPORTANCE_NONE) return false
+            }
+            return true
+        }
+
+        /**
+         * Creates the channel or, when it exists, renames it in the app's
+         * current language; the user's settings for it stay as they are.
+         */
+        private fun syncChannel(c: Context) {
+            if (Build.VERSION.SDK_INT < 26) return
+            val nm = c.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            val loc = SunClockStore.localized(c)
+            val channel = NotificationChannel(
+                CHANNEL_ID, loc.getString(R.string.channel_name), NotificationManager.IMPORTANCE_LOW,
+            ).apply {
+                description = loc.getString(R.string.channel_description)
+                setShowBadge(false)
+                setSound(null, null)
+                enableVibration(false)
+            }
+            nm.createNotificationChannel(channel)
+        }
     }
 
     private val handler = Handler(Looper.getMainLooper())
@@ -98,9 +132,36 @@ class SunClockService : Service() {
         }
     }
 
-    /** Refresh right away when the screen comes on or the clock changes. */
+    /**
+     * The system may still decline promotion (e.g. manufacturer rules), so
+     * the plain sun icon is only used once the posted notification carries
+     * FLAG_PROMOTED_ONGOING; until then the digit icon stays. A named
+     * runnable, so onDestroy can cancel it and ticks don't stack it up.
+     */
+    private val promotionCheck = Runnable {
+        val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        // Gone (dismissed, or the service is stopping): nothing to redraw.
+        val active = nm.activeNotifications.firstOrNull { it.id == NOTIFICATION_ID }
+            ?: return@Runnable
+        val now = active.notification.flags and Notification.FLAG_PROMOTED_ONGOING != 0
+        if (now != promoted) {
+            promoted = now
+            nm.notify(NOTIFICATION_ID, build(System.currentTimeMillis()))
+        }
+    }
+
+    /**
+     * Refresh right away when the screen comes on, the clock changes or
+     * the phone's language changes.
+     */
     private val refresh = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
+            when (intent.action) {
+                // The clock jumped (maybe back past the data): rebuild the
+                // sun data around the new time on this tick.
+                Intent.ACTION_TIME_CHANGED, Intent.ACTION_TIMEZONE_CHANGED -> data = null
+                Intent.ACTION_LOCALE_CHANGED -> syncChannel(this@SunClockService)
+            }
             handler.removeCallbacks(tick)
             handler.post(tick)
         }
@@ -124,11 +185,11 @@ class SunClockService : Service() {
     override fun onCreate() {
         super.onCreate()
         running = true
-        createChannel()
         val filter = IntentFilter().apply {
             addAction(Intent.ACTION_SCREEN_ON)
             addAction(Intent.ACTION_TIME_CHANGED)
             addAction(Intent.ACTION_TIMEZONE_CHANGED)
+            addAction(Intent.ACTION_LOCALE_CHANGED)
         }
         if (Build.VERSION.SDK_INT >= 33) {
             registerReceiver(refresh, filter, Context.RECEIVER_NOT_EXPORTED)
@@ -138,6 +199,9 @@ class SunClockService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        // Every start, not only onCreate: the app restarts the running
+        // service after a language change, and the channel's name follows.
+        syncChannel(this)
         val p = SunClockStore.load(this)
         params = p
         data = p?.let { SolarCalc.build(it.lat, it.lon, System.currentTimeMillis(), it.label) }
@@ -146,7 +210,7 @@ class SunClockService : Service() {
         val withLocation = goForeground(build(System.currentTimeMillis()), wantLocation) ||
             (wantLocation && hasBackgroundLocation())
 
-        if (p == null) {
+        if (p == null || !canShow(this)) {
             stopSelf()
             return START_NOT_STICKY
         }
@@ -158,7 +222,9 @@ class SunClockService : Service() {
     }
 
     override fun onDestroy() {
-        handler.removeCallbacks(tick)
+        // The tick, the promotion check and refreshes: none may run (and
+        // post a notification) after the service has stopped.
+        handler.removeCallbacksAndMessages(null)
         stopLocation()
         unregisterReceiver(refresh)
         running = false
@@ -248,44 +314,43 @@ class SunClockService : Service() {
         handler.post(tick)
     }
 
-    /** Posts the notification; returns the delay until the next sun-minute. */
+    /** Posts the notification; returns the delay until its text next changes. */
     private fun update(): Long {
         val now = System.currentTimeMillis()
         val p = params
-        // Keep the computed days ahead of the clock (data covers two weeks).
-        if (p != null && (data == null || now - data!!.computedAt > DAY_MS)) {
+        // Keep the computed days around the clock (data covers two weeks
+        // ahead and a little back), also when it was set back.
+        if (p != null &&
+            (data == null || abs(now - data!!.computedAt) > SunWidget.DATA_MAX_AGE_MS)
+        ) {
             data = SolarCalc.build(p.lat, p.lon, now, p.label)
         }
         val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        // Notifications or the channel switched off while running: stop
+        // (onDestroy hands the widget back its own alarms).
+        if (!canShow(this)) {
+            stopSelf()
+            return 60_000L
+        }
         val n = build(now)
         nm.notify(NOTIFICATION_ID, n)
         SunWidget.updateAll(this, schedule = false)
-        checkPromoted(nm, n)
+        checkPromoted(n)
         val r = data?.let { SunTime.read(now, it) } ?: return 60_000L
-        val toNextMinute = (1.0 - (r.sunMinutes - floor(r.sunMinutes))) * r.msPerSunMinute
-        return ceil(toNextMinute).toLong().coerceIn(1_000L, 120_000L) + 50L
+        // The sun-minute or, for the "sunrise in" countdown, the local
+        // minute, whichever changes first.
+        return SunWidget.msToNextChange(now, r, everyMinute = true).coerceIn(1_000L, 120_000L)
     }
 
-    /**
-     * The system may still decline promotion (e.g. manufacturer rules), so
-     * the plain sun icon is only used once the posted notification carries
-     * FLAG_PROMOTED_ONGOING; until then the digit icon stays.
-     */
-    private fun checkPromoted(nm: NotificationManager, posted: Notification) {
+    /** See [promotionCheck]. */
+    private fun checkPromoted(posted: Notification) {
+        handler.removeCallbacks(promotionCheck)
         if (Build.VERSION.SDK_INT < 36 || !posted.extras.getBoolean(EXTRA_REQUEST_PROMOTED)) {
             promoted = false
             return
         }
         // Posting is asynchronous: look a moment later and redraw on a change.
-        handler.postDelayed({
-            val active = nm.activeNotifications.firstOrNull { it.id == NOTIFICATION_ID }
-            val now = active != null &&
-                active.notification.flags and Notification.FLAG_PROMOTED_ONGOING != 0
-            if (now != promoted) {
-                promoted = now
-                nm.notify(NOTIFICATION_ID, build(System.currentTimeMillis()))
-            }
-        }, 500L)
+        handler.postDelayed(promotionCheck, 500L)
     }
 
     private fun build(now: Long): Notification {
@@ -330,7 +395,7 @@ class SunClockService : Service() {
                 append(
                     loc.getString(
                         if (next.second) R.string.notif_sunrise_in else R.string.notif_sunset_in,
-                        duration(next.first - now),
+                        SunWidget.duration(loc, SunWidget.clockMinutesBetween(now, next.first)),
                     ),
                 )
             } else {
@@ -365,15 +430,6 @@ class SunClockService : Service() {
         return builder.build()
     }
 
-    private fun duration(ms: Long): String {
-        val min = (ms / 60000L).coerceAtLeast(0)
-        return if (min >= 60) {
-            loc.getString(R.string.duration_h_min, (min / 60).toInt(), (min % 60).toInt())
-        } else {
-            loc.getString(R.string.duration_min, min.toInt())
-        }
-    }
-
     /**
      * Status-bar icon: hours above minutes, as large as the square icon slot
      * allows (Android keeps only the alpha channel). The digits keep their
@@ -403,19 +459,5 @@ class SunClockService : Service() {
         canvas.drawText(hh, size / 2f, 1f + lineHeight, paint)
         canvas.drawText(mm, size / 2f, size - 1f, paint)
         return bmp
-    }
-
-    private fun createChannel() {
-        if (Build.VERSION.SDK_INT < 26) return
-        val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        val channel = NotificationChannel(
-            CHANNEL_ID, loc.getString(R.string.channel_name), NotificationManager.IMPORTANCE_LOW,
-        ).apply {
-            description = loc.getString(R.string.channel_description)
-            setShowBadge(false)
-            setSound(null, null)
-            enableVibration(false)
-        }
-        nm.createNotificationChannel(channel)
     }
 }

@@ -18,7 +18,9 @@ class BootReceiver : BroadcastReceiver() {
                 SunWidget.updateAll(context)
                 // Location requests don't survive either.
                 LocationFollower.sync(context)
-                if (SunClockStore.isEnabled(context) && SunClockStore.load(context) != null) {
+                if (SunClockStore.isEnabled(context) && SunClockStore.load(context) != null &&
+                    SunClockService.canShow(context)
+                ) {
                     try {
                         SunClockService.start(context)
                     } catch (_: Exception) {

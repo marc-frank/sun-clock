@@ -8,12 +8,31 @@ import SwiftUI
 import WidgetKit
 
 struct SunProvider: TimelineProvider {
+    /// A made-up reading in the user's look, for the placeholder and the
+    /// widget gallery before there is a position: 14:27 on a day of 12 real
+    /// hours, sunset next (Android's picker shows 14:27 as well).
+    static func sample(_ date: Date = Date()) -> SunEntry {
+        let now = Int64(date.timeIntervalSince1970 * 1000)
+        let minute: Int64 = 60_000
+        let r = SunReading(sunMinutes: 14 * 60 + 27, isDay: true, msPerSunMinute: 60_000,
+                           next: (now + (18 * 60 - (14 * 60 + 27)) * minute, false),
+                           prev: (now - (14 * 60 + 27 - 6 * 60) * minute, true),
+                           realMinutesPerHour: 60)
+        return SunEntry(date: date, reading: r, settings: WidgetSettings(SharedStore.config()),
+                        texts: WidgetTexts(t: SharedStore.texts()), place: "", hasPosition: true)
+    }
+
     func placeholder(in context: Context) -> SunEntry {
-        SunEntry(date: Date(), reading: nil, settings: WidgetSettings(),
-                 texts: WidgetTexts(t: [:]), place: "", hasPosition: true)
+        Self.sample()
     }
 
     func getSnapshot(in context: Context, completion: @escaping (SunEntry) -> Void) {
+        // The gallery shows a sample rather than "Open Sun Clock to set a
+        // location"; a placed widget without a position still says that.
+        if context.isPreview && SharedStore.position() == nil {
+            completion(Self.sample())
+            return
+        }
         completion(entries(from: Date(), limit: 1)[0])
     }
 
@@ -59,13 +78,20 @@ struct SunClockWidgetView: View {
         case .accessoryInline: InlineWidgetView(entry: entry)
         case .accessoryCircular: CircularWidgetView(entry: entry)
         case .accessoryRectangular: RectangularWidgetView(entry: entry)
-        default: HomeWidgetView(entry: entry)
+        default:
+            // From iOS 17 the view learns when the system leaves out the
+            // background (StandBy) and switches to readable colours.
+            if #available(iOS 17.0, *) {
+                HomeWidgetView17(entry: entry)
+            } else {
+                HomeWidgetView(entry: entry)
+            }
         }
     }
 }
 
 struct SunClockWidget: Widget {
-    let kind = "SunClockWidget"
+    let kind = SharedStore.widgetKind
 
     var body: some WidgetConfiguration {
         let t = WidgetTexts(t: SharedStore.texts())

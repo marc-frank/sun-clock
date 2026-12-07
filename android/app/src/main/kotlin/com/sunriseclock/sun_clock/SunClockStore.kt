@@ -24,12 +24,18 @@ data class SunData(
 data class ClockParams(
     val lat: Double,
     val lon: Double,
-    /** Place name from the app's time-zone lookup; empty once the phone moved. */
+    /**
+     * Place name from the app's time-zone lookup; coordinates once the phone
+     * is more than ~25 km from where the app set it ([labelLat], [labelLon]).
+     */
     val label: String,
     /** Follow the device location (the app uses GPS, not a point picked on the map). */
     val followLocation: Boolean,
     /** The user chose precise location in the app's settings. */
     val precise: Boolean,
+    /** Where the app set [label]: the background follower measures from here. */
+    val labelLat: Double = lat,
+    val labelLon: Double = lon,
 )
 
 object SunClockStore {
@@ -38,6 +44,8 @@ object SunClockStore {
     private const val K_LAT = "lat"
     private const val K_LON = "lon"
     private const val K_LABEL = "label"
+    private const val K_LABEL_LAT = "label_lat"
+    private const val K_LABEL_LON = "label_lon"
     private const val K_FOLLOW = "follow"
     private const val K_PRECISE = "precise"
     private const val K_BACKGROUND = "background_location"
@@ -96,6 +104,8 @@ object SunClockStore {
             .putLong(K_LAT, p.lat.toRawBits())
             .putLong(K_LON, p.lon.toRawBits())
             .putString(K_LABEL, p.label)
+            .putLong(K_LABEL_LAT, p.labelLat.toRawBits())
+            .putLong(K_LABEL_LON, p.labelLon.toRawBits())
             .putBoolean(K_FOLLOW, p.followLocation)
             .putBoolean(K_PRECISE, p.precise)
             .apply()
@@ -104,12 +114,19 @@ object SunClockStore {
     fun load(c: Context): ClockParams? {
         val p = prefs(c)
         if (!p.contains(K_LAT) || !p.contains(K_LON)) return null
+        val lat = Double.fromBits(p.getLong(K_LAT, 0))
+        val lon = Double.fromBits(p.getLong(K_LON, 0))
+        // Stored before there was an anchor: the stored position.
+        fun anchor(k: String, def: Double) =
+            if (p.contains(k)) Double.fromBits(p.getLong(k, 0)) else def
         return ClockParams(
-            lat = Double.fromBits(p.getLong(K_LAT, 0)),
-            lon = Double.fromBits(p.getLong(K_LON, 0)),
+            lat = lat,
+            lon = lon,
             label = p.getString(K_LABEL, "") ?: "",
             followLocation = p.getBoolean(K_FOLLOW, false),
             precise = p.getBoolean(K_PRECISE, false),
+            labelLat = anchor(K_LABEL_LAT, lat),
+            labelLon = anchor(K_LABEL_LON, lon),
         )
     }
 }

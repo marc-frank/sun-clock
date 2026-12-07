@@ -868,6 +868,12 @@ abstract class AppLocalizations {
   /// **'Length of a day or night hour'**
   String get infoHourLength;
 
+  /// No description provided for @infoLength.
+  ///
+  /// In en, this message translates to:
+  /// **'Length of the day or night'**
+  String get infoLength;
+
   /// No description provided for @infoOffset.
   ///
   /// In en, this message translates to:
@@ -885,6 +891,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Progress of the day or night'**
   String get infoProgress;
+
+  /// No description provided for @progressBar.
+  ///
+  /// In en, this message translates to:
+  /// **'Bar'**
+  String get progressBar;
+
+  /// No description provided for @progressTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Time until or since sunrise or sunset'**
+  String get progressTime;
+
+  /// No description provided for @progressPercent.
+  ///
+  /// In en, this message translates to:
+  /// **'Percentage'**
+  String get progressPercent;
+
+  /// No description provided for @countLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Count'**
+  String get countLabel;
+
+  /// No description provided for @countDown.
+  ///
+  /// In en, this message translates to:
+  /// **'Time left'**
+  String get countDown;
+
+  /// No description provided for @countUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Time passed'**
+  String get countUp;
 
   /// No description provided for @sectionLook.
   ///
@@ -981,6 +1023,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'solar time'**
   String get widgetSolar;
+
+  /// No description provided for @widgetSunriseIn.
+  ///
+  /// In en, this message translates to:
+  /// **'sunrise in {d}'**
+  String widgetSunriseIn(String d);
+
+  /// No description provided for @widgetSunsetIn.
+  ///
+  /// In en, this message translates to:
+  /// **'sunset in {d}'**
+  String widgetSunsetIn(String d);
+
+  /// No description provided for @widgetIn.
+  ///
+  /// In en, this message translates to:
+  /// **'in {d}'**
+  String widgetIn(String d);
+
+  /// No description provided for @widgetSinceSunrise.
+  ///
+  /// In en, this message translates to:
+  /// **'{d} since sunrise'**
+  String widgetSinceSunrise(String d);
+
+  /// No description provided for @widgetSinceSunset.
+  ///
+  /// In en, this message translates to:
+  /// **'{d} since sunset'**
+  String widgetSinceSunset(String d);
+
+  /// No description provided for @widgetDayLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{p} % of day left'**
+  String widgetDayLeft(String p);
+
+  /// No description provided for @widgetNightLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{p} % of night left'**
+  String widgetNightLeft(String p);
+
+  /// No description provided for @widgetDayPassed.
+  ///
+  /// In en, this message translates to:
+  /// **'{p} % of day passed'**
+  String widgetDayPassed(String p);
+
+  /// No description provided for @widgetNightPassed.
+  ///
+  /// In en, this message translates to:
+  /// **'{p} % of night passed'**
+  String widgetNightPassed(String p);
+
+  /// No description provided for @widgetDayLength.
+  ///
+  /// In en, this message translates to:
+  /// **'day lasts {d}'**
+  String widgetDayLength(String d);
+
+  /// No description provided for @widgetNightLength.
+  ///
+  /// In en, this message translates to:
+  /// **'night lasts {d}'**
+  String widgetNightLength(String d);
 
   /// No description provided for @widgetOffset.
   ///
@@ -1087,8 +1195,152 @@ abstract class AppLocalizations {
   /// No description provided for @widgetsHelpIos.
   ///
   /// In en, this message translates to:
-  /// **'These settings apply to all Sun Clock widgets on the home screen. Lock Screen widgets show the sun time in the system\'s style.'**
+  /// **'These settings apply to all Sun Clock widgets. On the Lock Screen, the information line and the progress ring follow them too; colours and clock choice do not.'**
   String get widgetsHelpIos;
+
+  /// No description provided for @widgetDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Sun time and local time, with sunrise, sunset and more'**
+  String get widgetDescription;
+
+  /// No description provided for @colorWarmBlack.
+  ///
+  /// In en, this message translates to:
+  /// **'Warm black'**
+  String get colorWarmBlack;
+
+  /// No description provided for @colorBlack.
+  ///
+  /// In en, this message translates to:
+  /// **'Black'**
+  String get colorBlack;
+
+  /// No description provided for @colorSlate.
+  ///
+  /// In en, this message translates to:
+  /// **'Slate'**
+  String get colorSlate;
+
+  /// No description provided for @colorNavy.
+  ///
+  /// In en, this message translates to:
+  /// **'Navy'**
+  String get colorNavy;
+
+  /// No description provided for @colorDarkGreen.
+  ///
+  /// In en, this message translates to:
+  /// **'Dark green'**
+  String get colorDarkGreen;
+
+  /// No description provided for @colorDarkBrown.
+  ///
+  /// In en, this message translates to:
+  /// **'Dark brown'**
+  String get colorDarkBrown;
+
+  /// No description provided for @colorBrown.
+  ///
+  /// In en, this message translates to:
+  /// **'Brown'**
+  String get colorBrown;
+
+  /// No description provided for @colorBlueGrey.
+  ///
+  /// In en, this message translates to:
+  /// **'Blue grey'**
+  String get colorBlueGrey;
+
+  /// No description provided for @colorWhite.
+  ///
+  /// In en, this message translates to:
+  /// **'White'**
+  String get colorWhite;
+
+  /// No description provided for @colorCream.
+  ///
+  /// In en, this message translates to:
+  /// **'Cream'**
+  String get colorCream;
+
+  /// No description provided for @colorAmber.
+  ///
+  /// In en, this message translates to:
+  /// **'Amber'**
+  String get colorAmber;
+
+  /// No description provided for @colorLightBlue.
+  ///
+  /// In en, this message translates to:
+  /// **'Light blue'**
+  String get colorLightBlue;
+
+  /// No description provided for @colorLavender.
+  ///
+  /// In en, this message translates to:
+  /// **'Lavender'**
+  String get colorLavender;
+
+  /// No description provided for @colorOrange.
+  ///
+  /// In en, this message translates to:
+  /// **'Orange'**
+  String get colorOrange;
+
+  /// No description provided for @colorMint.
+  ///
+  /// In en, this message translates to:
+  /// **'Mint'**
+  String get colorMint;
+
+  /// No description provided for @openSea.
+  ///
+  /// In en, this message translates to:
+  /// **'Open sea'**
+  String get openSea;
+
+  /// No description provided for @followAfterRestartHelpIos.
+  ///
+  /// In en, this message translates to:
+  /// **'Lets the home-screen and Lock Screen widgets follow the phone while the app is closed, also after a restart. Needs location access \"Always\". When off, they keep the last position until you open the app.'**
+  String get followAfterRestartHelpIos;
+
+  /// No description provided for @backgroundOffIos.
+  ///
+  /// In en, this message translates to:
+  /// **'Location access \"Always\" is off, so the widgets keep the last position until you open the app.'**
+  String get backgroundOffIos;
+
+  /// No description provided for @backgroundDisclosureIos.
+  ///
+  /// In en, this message translates to:
+  /// **'Sun Clock collects your location in the background, also when the app is closed or not in use, so the sun time on the home-screen and Lock Screen widgets stays right while you travel and after the phone restarts.\n\nYour position is only used on this phone to calculate sun times. It never leaves the phone and is not shared with anyone.\n\nWhen iOS asks, allow location access \"Always\". If it does not ask, choose \"Always\" in Settings > Sun Clock > Location.'**
+  String get backgroundDisclosureIos;
+
+  /// No description provided for @axisMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{n}m'**
+  String axisMinutes(String n);
+
+  /// No description provided for @axisHours.
+  ///
+  /// In en, this message translates to:
+  /// **'{h}h'**
+  String axisHours(String h);
+
+  /// No description provided for @axisHoursMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{h}h{m}'**
+  String axisHoursMinutes(String h, String m);
+
+  /// No description provided for @chartRange.
+  ///
+  /// In en, this message translates to:
+  /// **'{label}: {min} to {max}'**
+  String chartRange(String label, String min, String max);
 }
 
 class _AppLocalizationsDelegate

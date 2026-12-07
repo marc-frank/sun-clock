@@ -59,14 +59,24 @@ enum SolarCalc {
     }
 
     /// Sunrise or sunset (UTC millis) of the solar day of [utcMillis]'s UTC date.
+    /// Like lib/solar.dart: when the first, noon-based pass finds no event
+    /// (next to polar day the sun only just dips at solar midnight), start
+    /// again from solar midnight on the event's side, and keep the event only
+    /// if it still exists at the converged time.
     static func sunEvent(_ utcMillis: Int64, lat: Double, lon: Double, rising: Bool) -> Int64? {
         let dayJd = julianDay(dayStart(utcMillis))
         var minutes = 720 - 4 * lon
-        for _ in 0..<4 {
+        for i in 0..<4 {
             let (decl, eqTime) = solarParams(dayJd + minutes / 1440)
-            guard let ha = hourAngle(lat: lat, decl: decl) else { return nil }
+            guard let ha = hourAngle(lat: lat, decl: decl) else {
+                if i > 0 { return nil }
+                minutes = 720 - 4 * (lon + (rising ? 180.0 : -180.0)) - eqTime
+                continue
+            }
             minutes = 720 - 4 * (lon + (rising ? ha : -ha)) - eqTime
         }
+        let (decl, _) = solarParams(dayJd + minutes / 1440)
+        if hourAngle(lat: lat, decl: decl) == nil { return nil }
         return fromJulianDay(dayJd + minutes / 1440)
     }
 
@@ -79,11 +89,13 @@ enum SolarCalc {
         return fromJulianDay(dayJd + minutes / 1440)
     }
 
-    /// Sun events and noons from yesterday to [days] days ahead.
+    /// Sun events and noons from two days back to [days] days ahead. Two days
+    /// back, because near 180° W a UTC date's noon falls on the next date, so
+    /// the noon before [now] can belong to the date before yesterday.
     static func build(lat: Double, lon: Double, now: Int64, days: Int = 3) -> SunData {
         var events: [(Int64, Bool)] = []
         var noons: [Int64] = []
-        for d in -1...days {
+        for d in -2...days {
             let day = now + Int64(d) * dayMs
             if let r = sunEvent(day, lat: lat, lon: lon, rising: true) { events.append((r, true)) }
             if let s = sunEvent(day, lat: lat, lon: lon, rising: false) { events.append((s, false)) }
@@ -110,6 +122,8 @@ struct SunReading {
     let msPerSunMinute: Double
     /// Next sunrise/sunset, nil in the polar fallback.
     let next: (Int64, Bool)?
+    /// The sunrise/sunset that began this day or night, nil in the fallback.
+    let prev: (Int64, Bool)?
     /// Real minutes per sun-hour, nil in the fallback.
     let realMinutesPerHour: Double?
 }
@@ -117,7 +131,8 @@ struct SunReading {
 enum SunTime {
     /// Same rule as lib/sun_clock.dart: sunrise → sunset spreads 06:00–18:00
     /// evenly, sunset → sunrise 18:00–06:00; without such a pair (polar day
-    /// or night) apparent solar time, 12:00 at solar noon.
+    /// or night) solar time: 12:00 at a solar noon, the 24 hours spread
+    /// evenly to the next noon.
     static func read(_ now: Int64, _ data: SunData) -> SunReading? {
         var prev: (Int64, Bool)?
         var next: (Int64, Bool)?
@@ -133,16 +148,35 @@ enum SunTime {
                 isDay: p.1,
                 msPerSunMinute: span / 720.0,
                 next: n,
+                prev: p,
                 realMinutesPerHour: span / 12.0 / 60000.0)
         }
+        let isDay = data.lat * SolarCalc.solarParams(SolarCalc.julianDay(now)).0 > 0
+        // The noons that bracket now, as lib/sun_clock.dart's solarNoonsAround.
+        // Spreading the day over them has no step (noons are 24 h ± up to
+        // half a minute apart), and the app reads the same.
+        if let before = data.noons.last(where: { $0 <= now }),
+           let after = data.noons.first(where: { $0 > now }) {
+            let span = Double(after - before)
+            return SunReading(
+                sunMinutes: (720.0 + 1440.0 * Double(now - before) / span)
+                    .truncatingRemainder(dividingBy: 1440),
+                isDay: isDay,
+                msPerSunMinute: span / 1440.0,
+                next: nil,
+                prev: nil,
+                realMinutesPerHour: nil)
+        }
+        // Outside the data: the nearest noon with 24-hour days.
         guard let noon = data.noons.min(by: { abs($0 - now) < abs($1 - now) }) else { return nil }
         var m = (720.0 + Double(now - noon) / 60000.0).truncatingRemainder(dividingBy: 1440)
         if m < 0 { m += 1440 }
         return SunReading(
             sunMinutes: m,
-            isDay: data.lat * SolarCalc.solarParams(SolarCalc.julianDay(now)).0 > 0,
+            isDay: isDay,
             msPerSunMinute: 60000.0,
             next: nil,
+            prev: nil,
             realMinutesPerHour: nil)
     }
 

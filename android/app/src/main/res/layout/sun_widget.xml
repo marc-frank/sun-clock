@@ -6,7 +6,8 @@
 
      Sun times are plain TextViews that SunWidget fills in every sun-minute;
      local times are TextClocks, which keep themselves up to date. The time
-     views auto-size on Android 8+; 32sp is the size on older versions. -->
+     views auto-size on Android 8+; on older versions SunWidget sets their
+     size from the widget's (32sp until it knows it). -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_root"
     android:layout_width="match_parent"
@@ -57,6 +58,14 @@
                     android:visibility="gone" />
             </LinearLayout>
 
+            <!-- Between side-by-side clocks, as in the app's preview (a
+                 FrameLayout: widgets can't use a plain View). -->
+            <FrameLayout
+                android:id="@+id/widget_gap"
+                android:layout_width="8dp"
+                android:layout_height="match_parent"
+                android:visibility="gone" />
+
             <LinearLayout
                 android:id="@+id/widget_col_2"
                 android:layout_width="0dp"
@@ -90,10 +99,14 @@
             android:orientation="horizontal"
             android:visibility="gone">
 
+            <!-- The only weighted child: when the row is too wide, the
+                 name shortens with an ellipsis and the time stays whole. -->
             <TextView
                 android:id="@+id/widget_small_label"
                 style="@style/WidgetSmall"
-                android:layout_marginEnd="6dp" />
+                android:layout_marginEnd="6dp"
+                android:layout_weight="1"
+                android:ellipsize="end" />
 
             <TextView
                 android:id="@+id/widget_small_sun"
@@ -116,13 +129,31 @@
             android:textColor="#B3FFFFFF"
             android:textSize="12sp" />
 
-        <ProgressBar
+        <!-- The bar: a track and a fill, white shapes that SunWidget tints
+             (ImageView tints work in widgets on every Android version, a
+             ProgressBar's only from 12 on). The fill's level is its width. -->
+        <FrameLayout
             android:id="@+id/widget_progress"
-            style="?android:attr/progressBarStyleHorizontal"
             android:layout_width="match_parent"
             android:layout_height="4dp"
             android:layout_marginTop="4dp"
-            android:max="1000"
-            android:visibility="gone" />
+            android:visibility="gone">
+
+            <ImageView
+                android:id="@+id/widget_progress_track"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:importantForAccessibility="no"
+                android:scaleType="fitXY"
+                android:src="@drawable/widget_bar" />
+
+            <ImageView
+                android:id="@+id/widget_progress_fill"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:importantForAccessibility="no"
+                android:scaleType="fitXY"
+                android:src="@drawable/widget_progress" />
+        </FrameLayout>
     </LinearLayout>
 </FrameLayout>

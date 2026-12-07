@@ -19,9 +19,19 @@
     <string name="channel_description">Показує поточний час сонця в рядку стану.</string>
     <string name="widget_name_sun">Час сонця</string>
     <string name="widget_name_local">Місцевий час</string>
+    <string name="widget_sun_spoken">Час сонця %1$s</string>
     <string name="widget_offset_ahead">час сонця попереду на %1$s</string>
     <string name="widget_offset_behind">час сонця позаду на %1$s</string>
     <string name="widget_offset_same">час сонця збігається</string>
     <string name="notif_day_hour">денна година = %1$d хв</string>
     <string name="notif_night_hour">нічна година = %1$d хв</string>
+    <string name="widget_in">через %1$s</string>
+    <string name="widget_since_sunrise">%1$s від сходу</string>
+    <string name="widget_since_sunset">%1$s від заходу</string>
+    <string name="widget_day_left">залишилось %1$d %% дня</string>
+    <string name="widget_night_left">залишилось %1$d %% ночі</string>
+    <string name="widget_day_passed">минуло %1$d %% дня</string>
+    <string name="widget_night_passed">минуло %1$d %% ночі</string>
+    <string name="widget_day_length">день триває %1$s</string>
+    <string name="widget_night_length">ніч триває %1$s</string>
 </resources>

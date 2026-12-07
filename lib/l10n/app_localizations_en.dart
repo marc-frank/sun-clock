@@ -457,6 +457,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get infoHourLength => 'Length of a day or night hour';
 
   @override
+  String get infoLength => 'Length of the day or night';
+
+  @override
   String get infoOffset => 'Sun time ahead of or behind local time';
 
   @override
@@ -464,6 +467,24 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get infoProgress => 'Progress of the day or night';
+
+  @override
+  String get progressBar => 'Bar';
+
+  @override
+  String get progressTime => 'Time until or since sunrise or sunset';
+
+  @override
+  String get progressPercent => 'Percentage';
+
+  @override
+  String get countLabel => 'Count';
+
+  @override
+  String get countDown => 'Time left';
+
+  @override
+  String get countUp => 'Time passed';
 
   @override
   String get sectionLook => 'Look';
@@ -518,6 +539,61 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get widgetSolar => 'solar time';
+
+  @override
+  String widgetSunriseIn(String d) {
+    return 'sunrise in $d';
+  }
+
+  @override
+  String widgetSunsetIn(String d) {
+    return 'sunset in $d';
+  }
+
+  @override
+  String widgetIn(String d) {
+    return 'in $d';
+  }
+
+  @override
+  String widgetSinceSunrise(String d) {
+    return '$d since sunrise';
+  }
+
+  @override
+  String widgetSinceSunset(String d) {
+    return '$d since sunset';
+  }
+
+  @override
+  String widgetDayLeft(String p) {
+    return '$p % of day left';
+  }
+
+  @override
+  String widgetNightLeft(String p) {
+    return '$p % of night left';
+  }
+
+  @override
+  String widgetDayPassed(String p) {
+    return '$p % of day passed';
+  }
+
+  @override
+  String widgetNightPassed(String p) {
+    return '$p % of night passed';
+  }
+
+  @override
+  String widgetDayLength(String d) {
+    return 'day lasts $d';
+  }
+
+  @override
+  String widgetNightLength(String d) {
+    return 'night lasts $d';
+  }
 
   @override
   String widgetOffset(String offset) {
@@ -590,5 +666,89 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get widgetsHelpIos =>
-      'These settings apply to all Sun Clock widgets on the home screen. Lock Screen widgets show the sun time in the system\'s style.';
+      'These settings apply to all Sun Clock widgets. On the Lock Screen, the information line and the progress ring follow them too; colours and clock choice do not.';
+
+  @override
+  String get widgetDescription =>
+      'Sun time and local time, with sunrise, sunset and more';
+
+  @override
+  String get colorWarmBlack => 'Warm black';
+
+  @override
+  String get colorBlack => 'Black';
+
+  @override
+  String get colorSlate => 'Slate';
+
+  @override
+  String get colorNavy => 'Navy';
+
+  @override
+  String get colorDarkGreen => 'Dark green';
+
+  @override
+  String get colorDarkBrown => 'Dark brown';
+
+  @override
+  String get colorBrown => 'Brown';
+
+  @override
+  String get colorBlueGrey => 'Blue grey';
+
+  @override
+  String get colorWhite => 'White';
+
+  @override
+  String get colorCream => 'Cream';
+
+  @override
+  String get colorAmber => 'Amber';
+
+  @override
+  String get colorLightBlue => 'Light blue';
+
+  @override
+  String get colorLavender => 'Lavender';
+
+  @override
+  String get colorOrange => 'Orange';
+
+  @override
+  String get colorMint => 'Mint';
+
+  @override
+  String get openSea => 'Open sea';
+
+  @override
+  String get followAfterRestartHelpIos =>
+      'Lets the home-screen and Lock Screen widgets follow the phone while the app is closed, also after a restart. Needs location access \"Always\". When off, they keep the last position until you open the app.';
+
+  @override
+  String get backgroundOffIos =>
+      'Location access \"Always\" is off, so the widgets keep the last position until you open the app.';
+
+  @override
+  String get backgroundDisclosureIos =>
+      'Sun Clock collects your location in the background, also when the app is closed or not in use, so the sun time on the home-screen and Lock Screen widgets stays right while you travel and after the phone restarts.\n\nYour position is only used on this phone to calculate sun times. It never leaves the phone and is not shared with anyone.\n\nWhen iOS asks, allow location access \"Always\". If it does not ask, choose \"Always\" in Settings > Sun Clock > Location.';
+
+  @override
+  String axisMinutes(String n) {
+    return '${n}m';
+  }
+
+  @override
+  String axisHours(String h) {
+    return '${h}h';
+  }
+
+  @override
+  String axisHoursMinutes(String h, String m) {
+    return '${h}h$m';
+  }
+
+  @override
+  String chartRange(String label, String min, String max) {
+    return '$label: $min to $max';
+  }
 }

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -80,7 +82,8 @@ class SunClockApp extends StatelessWidget {
         builder: (context, _) => MaterialApp(
               title: 'Sun Clock',
               locale: language.locale,
-              builder: (context, child) => _NativeTexts(child: child!),
+              builder: (context, child) =>
+                  _NativeTexts(statusBar: statusBar, child: child!),
               debugShowCheckedModeBanner: false,
               localizationsDelegates: const [
                 AppLocalizations.delegate,
@@ -106,10 +109,12 @@ class SunClockApp extends StatelessWidget {
   }
 }
 
-/// Sends the iOS widget its texts whenever the app's language changes.
+/// Sends the iOS widget its texts whenever the app's language changes, and
+/// the native side the place name in that language.
 class _NativeTexts extends StatefulWidget {
+  final StatusBarClock statusBar;
   final Widget child;
-  const _NativeTexts({required this.child});
+  const _NativeTexts({required this.statusBar, required this.child});
 
   @override
   State<_NativeTexts> createState() => _NativeTextsState();
@@ -125,6 +130,7 @@ class _NativeTextsState extends State<_NativeTexts> {
     if (locale != null && locale != _sent) {
       _sent = locale;
       HomeWidgets.sendTexts(context.l10n);
+      widget.statusBar.setTexts(context.l10n);
     }
   }
 
@@ -159,6 +165,22 @@ class HomePage extends StatelessWidget {
                 builder: (context, box) {
                   // Landscape phones and tablets: two columns.
                   final wide = box.maxWidth >= wideLayoutWidth;
+                  final textScale = textScaleOf(context);
+                  // Room left beside the top bar, the scroll hint and the
+                  // sun time under the dial.
+                  final wideDial = (box.maxHeight - 170 - 110 * textScale)
+                      .clamp(120.0, 300.0);
+                  // How much the two columns shrink to fit the height: at
+                  // larger text they may not shrink more than the default
+                  // text does on this screen, or the text the user enlarged
+                  // would come out smaller. Then the clock is one column
+                  // at full size, and the page scrolls.
+                  final slot = box.maxHeight - 100 - 16 * textScale;
+                  double fit(double ts) => slot / wideClockHeight(wideDial, ts);
+                  final wideFits = !model.hasPosition ||
+                      fit(textScale) >= math.min(1.0, fit(1)) * 0.97;
+                  final twoColumns = wide && wideFits;
+                  final error = model.gpsError;
                   final clock = model.hasPosition
                       ? ClockView(
                           lat: model.latitude!,
@@ -171,14 +193,12 @@ class HomePage extends StatelessWidget {
                               : context.l10n.sourceMap,
                           approximate: model.isApproximate,
                           onLocationTap: () => _openMap(context),
-                          wide: wide,
-                          // Room left beside the top bar, the scroll hint and
-                          // the sun time under the dial.
-                          wideDial: (box.maxHeight -
-                                  170 -
-                                  110 *
-                                      MediaQuery.textScalerOf(context).scale(1))
-                              .clamp(120.0, 300.0),
+                          warning: error == null
+                              ? null
+                              : gpsErrorText(context.l10n, error),
+                          onRetry: model.useGps,
+                          wide: twoColumns,
+                          wideDial: wideDial,
                         )
                       : null;
                   final topBar = _TopBar(
@@ -188,8 +208,8 @@ class HomePage extends StatelessWidget {
                     language: language,
                     updates: updates,
                   );
-                  // The wide first screen: the two columns, scaled down
-                  // when they don't fit.
+                  // The wide first screen: the two columns in one screen,
+                  // scaled down a little when they don't quite fit.
                   final wideFirst = Column(children: [
                     topBar,
                     Expanded(
@@ -211,8 +231,7 @@ class HomePage extends StatelessWidget {
                   // Two pages that snap: the clock, then the three charts
                   // and the map as four equal panels. Only when the panels
                   // have room for their titles and a chart.
-                  final textScale = MediaQuery.textScalerOf(context).scale(1);
-                  final pages = wide &&
+                  final pages = twoColumns &&
                       model.hasPosition &&
                       (box.maxHeight - 24) / 2 >= 55 + 75 * textScale;
                   if (pages) {
@@ -240,10 +259,11 @@ class HomePage extends StatelessWidget {
                   return SingleChildScrollView(
                     padding: const EdgeInsets.symmetric(horizontal: 16),
                     child: Column(children: [
-                      if (wide)
+                      if (twoColumns)
                         SizedBox(height: box.maxHeight, child: wideFirst)
                       else
-                        // First screen: the clock, exactly one viewport tall.
+                        // First screen: the clock, at least one viewport
+                        // tall; taller with large text, and then it scrolls.
                         ConstrainedBox(
                           constraints: BoxConstraints(minHeight: box.maxHeight),
                           child: Column(
@@ -413,6 +433,14 @@ class _NoPosition extends StatelessWidget {
     final theme = Theme.of(context);
     final l = context.l10n;
     final error = model.gpsError;
+    // Where the user can fix it: the system's location switch (on iOS
+    // there is no way to open it, so that lands on the app's settings), or
+    // the app's permissions. No settings help when there was no fix.
+    final VoidCallback? openSettings = switch (error) {
+      GpsError.servicesOff => Geolocator.openLocationSettings,
+      GpsError.permissionDenied => Geolocator.openAppSettings,
+      _ => null,
+    };
     return Column(mainAxisSize: MainAxisSize.min, children: [
       if (error == null) ...[
         const CircularProgressIndicator(),
@@ -428,8 +456,8 @@ class _NoPosition extends StatelessWidget {
         const SizedBox(height: 16),
         Wrap(spacing: 8, alignment: WrapAlignment.center, children: [
           FilledButton(onPressed: model.useGps, child: Text(l.retry)),
-          OutlinedButton(
-              onPressed: Geolocator.openAppSettings, child: Text(l.settings)),
+          if (openSettings != null)
+            OutlinedButton(onPressed: openSettings, child: Text(l.settings)),
         ]),
       ],
       const SizedBox(height: 8),

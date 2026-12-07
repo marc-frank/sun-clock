@@ -49,11 +49,33 @@ jobs:
       - name: The widget is inside the app
         run: ls build/ios/iphoneos/Runner.app/PlugIns/SunClockWidget.appex
 
-      - name: Package the unsigned .ipa
+      - name: Copy the app into Payload/
         run: |
           mkdir -p Payload
           cp -R build/ios/iphoneos/Runner.app Payload/
-          zip -qry "SunClock-${TAG#v}-ios-unsigned.ipa" Payload
+
+      # Entitlements only get into an app through its signature, and this
+      # build has none. Without them the sideloading tool (AltStore,
+      # SideStore, Sideloadly) registers no App Group, and the app and its
+      # widget can't share the position or the settings. An ad-hoc signature
+      # carries them; the tool re-signs everything with the installer's
+      # Apple ID anyway. ldid signs just the one executable: the widget's
+      # first, then the app's.
+      - name: Embed the App Group entitlements (ad-hoc signature)
+        run: |
+          brew install ldid
+          APP=Payload/Runner.app
+          ldid -Sios/SunClockWidget/SunClockWidget.entitlements "$APP/PlugIns/SunClockWidget.appex/SunClockWidget"
+          ldid -Sios/Runner/Runner.entitlements "$APP/Runner"
+          for BIN in "$APP/PlugIns/SunClockWidget.appex/SunClockWidget" "$APP/Runner"; do
+            if ! codesign -d --entitlements - "$BIN" 2>/dev/null | grep group.com.sunriseclock.sunClock >/dev/null; then
+              echo "No App Group entitlement in $BIN"
+              exit 1
+            fi
+          done
+
+      - name: Package the .ipa
+        run: zip -qry "SunClock-${TAG#v}-ios-unsigned.ipa" Payload
 
       - name: Attach to the release
         env:

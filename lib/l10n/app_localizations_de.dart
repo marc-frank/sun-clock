@@ -459,6 +459,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String get infoHourLength => 'Länge einer Tag- oder Nachtstunde';
 
   @override
+  String get infoLength => 'Länge von Tag oder Nacht';
+
+  @override
   String get infoOffset => 'Sonnenzeit vor oder nach der Ortszeit';
 
   @override
@@ -466,6 +469,24 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get infoProgress => 'Fortschritt von Tag oder Nacht';
+
+  @override
+  String get progressBar => 'Balken';
+
+  @override
+  String get progressTime => 'Zeit bis oder seit Sonnenauf- oder -untergang';
+
+  @override
+  String get progressPercent => 'Prozent';
+
+  @override
+  String get countLabel => 'Zählen';
+
+  @override
+  String get countDown => 'Verbleibend';
+
+  @override
+  String get countUp => 'Vergangen';
 
   @override
   String get sectionLook => 'Aussehen';
@@ -520,6 +541,61 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get widgetSolar => 'wahre Sonnenzeit';
+
+  @override
+  String widgetSunriseIn(String d) {
+    return 'Aufgang in $d';
+  }
+
+  @override
+  String widgetSunsetIn(String d) {
+    return 'Untergang in $d';
+  }
+
+  @override
+  String widgetIn(String d) {
+    return 'in $d';
+  }
+
+  @override
+  String widgetSinceSunrise(String d) {
+    return '$d seit Aufgang';
+  }
+
+  @override
+  String widgetSinceSunset(String d) {
+    return '$d seit Untergang';
+  }
+
+  @override
+  String widgetDayLeft(String p) {
+    return 'noch $p % Tag';
+  }
+
+  @override
+  String widgetNightLeft(String p) {
+    return 'noch $p % Nacht';
+  }
+
+  @override
+  String widgetDayPassed(String p) {
+    return '$p % des Tages vorbei';
+  }
+
+  @override
+  String widgetNightPassed(String p) {
+    return '$p % der Nacht vorbei';
+  }
+
+  @override
+  String widgetDayLength(String d) {
+    return 'Tag dauert $d';
+  }
+
+  @override
+  String widgetNightLength(String d) {
+    return 'Nacht dauert $d';
+  }
 
   @override
   String widgetOffset(String offset) {
@@ -592,5 +668,89 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get widgetsHelpIos =>
-      'Diese Einstellungen gelten für alle Sun-Clock-Widgets auf dem Home-Bildschirm. Widgets auf dem Sperrbildschirm zeigen die Sonnenzeit im Stil des Systems.';
+      'Diese Einstellungen gelten für alle Sun-Clock-Widgets. Auf dem Sperrbildschirm folgen ihnen auch die Infozeile und der Fortschrittsring, Farben und Uhrenwahl aber nicht.';
+
+  @override
+  String get widgetDescription =>
+      'Sonnenzeit und Ortszeit, mit Sonnenauf- und -untergang und mehr';
+
+  @override
+  String get colorWarmBlack => 'Warmes Schwarz';
+
+  @override
+  String get colorBlack => 'Schwarz';
+
+  @override
+  String get colorSlate => 'Schiefergrau';
+
+  @override
+  String get colorNavy => 'Marineblau';
+
+  @override
+  String get colorDarkGreen => 'Dunkelgrün';
+
+  @override
+  String get colorDarkBrown => 'Dunkelbraun';
+
+  @override
+  String get colorBrown => 'Braun';
+
+  @override
+  String get colorBlueGrey => 'Blaugrau';
+
+  @override
+  String get colorWhite => 'Weiß';
+
+  @override
+  String get colorCream => 'Creme';
+
+  @override
+  String get colorAmber => 'Bernstein';
+
+  @override
+  String get colorLightBlue => 'Hellblau';
+
+  @override
+  String get colorLavender => 'Lavendel';
+
+  @override
+  String get colorOrange => 'Orange';
+
+  @override
+  String get colorMint => 'Mint';
+
+  @override
+  String get openSea => 'Offenes Meer';
+
+  @override
+  String get followAfterRestartHelpIos =>
+      'Damit folgen die Widgets auf dem Home- und Sperrbildschirm dem Telefon, auch wenn die App geschlossen ist und nach einem Neustart. Braucht den Standortzugriff „Immer“. Ohne bleibt der letzte Standort, bis du die App öffnest.';
+
+  @override
+  String get backgroundOffIos =>
+      'Der Standortzugriff „Immer“ ist aus, daher behalten die Widgets den letzten Standort, bis du die App öffnest.';
+
+  @override
+  String get backgroundDisclosureIos =>
+      'Sun Clock erfasst deinen Standort im Hintergrund, auch wenn die App geschlossen ist oder nicht verwendet wird, damit die Sonnenzeit in den Widgets auf dem Home- und Sperrbildschirm auf Reisen und nach einem Neustart stimmt.\n\nDein Standort wird nur auf diesem Telefon zur Berechnung der Sonnenzeiten verwendet. Er verlässt das Telefon nie und wird mit niemandem geteilt.\n\nWenn iOS fragt, erlaube den Standortzugriff „Immer“. Fragt es nicht, wähle „Immer“ unter Einstellungen > Sun Clock > Standort.';
+
+  @override
+  String axisMinutes(String n) {
+    return '$n min';
+  }
+
+  @override
+  String axisHours(String h) {
+    return '$h h';
+  }
+
+  @override
+  String axisHoursMinutes(String h, String m) {
+    return '$h h $m';
+  }
+
+  @override
+  String chartRange(String label, String min, String max) {
+    return '$label: $min bis $max';
+  }
 }

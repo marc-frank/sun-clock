@@ -611,6 +611,11 @@ class _Label extends StatelessWidget {
             maxLines: 1,
             softWrap: false,
             overflow: TextOverflow.fade,
+            // The marker is 16 px tall and tool/make_map.py places the
+            // labels for 11 px text, so they grow only a little with the
+            // user's text size: 11 * 1.2 * 1.2 = 15.8 px still fits.
+            textScaler:
+                MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.2),
             style: TextStyle(
               fontSize: 11,
               height: 1.2,
@@ -640,7 +645,10 @@ class NaturalEarthCredit extends StatelessWidget {
       alignment: Alignment.bottomLeft,
       child: IgnorePointer(
         child: Container(
-          margin: const EdgeInsets.all(4),
+          // Clear of the system bars and cutouts where the map runs under
+          // them (the full-screen map); elsewhere the padding is zero.
+          margin: const EdgeInsets.all(4) +
+              MediaQuery.paddingOf(context).copyWith(top: 0),
           padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
           decoration: BoxDecoration(
             color: const Color(0x99000000),

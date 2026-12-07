@@ -13,7 +13,8 @@ import 'update_check.dart';
 import 'widget_editor.dart';
 
 /// Android calls the location option "Allow all the time", iOS "Always".
-/// The texts use Android's wording; on iOS it is swapped for Apple's.
+/// The texts use Android's wording; on iOS it is swapped for Apple's. (Texts
+/// that also differ otherwise have their own iOS version.)
 String permissionWording(String text) {
   if (kIsWeb || !Platform.isIOS) return text;
   const swaps = {
@@ -180,14 +181,17 @@ void showSettings(BuildContext context, LocationModel model,
                 Text(l.mapPlaceNote, style: muted),
               ],
               // Follows the phone while the app is closed, for the
-              // widget and the status-bar clock alike.
+              // widgets and (Android only) the status-bar clock. The iOS
+              // texts name the Lock Screen widgets and no status bar.
               if (statusBar.backgroundSupported &&
                   model.source == LocationSource.gps) ...[
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
                   title: Text(l.followAfterRestart),
                   subtitle: Text(
-                    permissionWording(l.followAfterRestartHelp),
+                    HomeWidgets.isIOS
+                        ? l.followAfterRestartHelpIos
+                        : l.followAfterRestartHelp,
                     style: muted,
                   ),
                   value: statusBar.backgroundOptIn,
@@ -198,7 +202,9 @@ void showSettings(BuildContext context, LocationModel model,
                   Row(children: [
                     Expanded(
                       child: Text(
-                        permissionWording(l.backgroundOff),
+                        HomeWidgets.isIOS
+                            ? l.backgroundOffIos
+                            : l.backgroundOff,
                         style: muted,
                       ),
                     ),
@@ -255,7 +261,42 @@ void showSettings(BuildContext context, LocationModel model,
   );
 }
 
-/// Google Play's prominent disclosure, shown before Android's own prompt.
+/// Explains why a switch stayed off, with a way to the app's settings. In
+/// the Settings sheet a SnackBar would land on the page under the sheet,
+/// hidden and out of reach, so there it is a dialog on top.
+Future<void> _explainDenied(BuildContext context, String message) async {
+  final l = context.l10n;
+  if (ModalRoute.of(context) is PageRoute) {
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: Text(message),
+      action: SnackBarAction(
+          label: l.settings, onPressed: Geolocator.openAppSettings),
+    ));
+    return;
+  }
+  await showDialog<void>(
+    context: context,
+    builder: (context) => AlertDialog(
+      content: Text(message),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(MaterialLocalizations.of(context).closeButtonLabel),
+        ),
+        FilledButton(
+          onPressed: () {
+            Navigator.pop(context);
+            Geolocator.openAppSettings();
+          },
+          child: Text(l.settings),
+        ),
+      ],
+    ),
+  );
+}
+
+/// The purpose explanation shown before the system prompt: Google Play's
+/// prominent disclosure on Android, the same on iOS.
 Future<void> toggleBackgroundLocation(
     BuildContext context, StatusBarClock statusBar, bool on) async {
   final l = context.l10n;
@@ -265,7 +306,9 @@ Future<void> toggleBackgroundLocation(
       builder: (context) => AlertDialog(
         icon: const Icon(Icons.location_on_outlined),
         title: Text(l.backgroundTitle),
-        content: Text(permissionWording(l.backgroundDisclosure)),
+        content: Text(HomeWidgets.isIOS
+            ? l.backgroundDisclosureIos
+            : l.backgroundDisclosure),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
@@ -282,11 +325,7 @@ Future<void> toggleBackgroundLocation(
   }
   final ok = await statusBar.setBackgroundLocation(on);
   if (!ok && context.mounted) {
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Text(permissionWording(l.backgroundSnack)),
-      action: SnackBarAction(
-          label: l.settings, onPressed: Geolocator.openAppSettings),
-    ));
+    await _explainDenied(context, permissionWording(l.backgroundSnack));
   }
 }
 
@@ -295,10 +334,6 @@ Future<void> toggleStatusBar(
   final l = context.l10n;
   final ok = await statusBar.setEnabled(on);
   if (!ok && context.mounted) {
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Text(l.notificationsSnack),
-      action: SnackBarAction(
-          label: l.settings, onPressed: Geolocator.openAppSettings),
-    ));
+    await _explainDenied(context, l.notificationsSnack);
   }
 }

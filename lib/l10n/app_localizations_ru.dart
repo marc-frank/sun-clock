@@ -458,6 +458,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get infoHourLength => 'Длительность дневного или ночного часа';
 
   @override
+  String get infoLength => 'Длина дня или ночи';
+
+  @override
   String get infoOffset => 'Время солнца впереди или позади местного';
 
   @override
@@ -465,6 +468,24 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get infoProgress => 'Ход дня или ночи';
+
+  @override
+  String get progressBar => 'Полоса';
+
+  @override
+  String get progressTime => 'Время до или после восхода или заката';
+
+  @override
+  String get progressPercent => 'Проценты';
+
+  @override
+  String get countLabel => 'Отсчёт';
+
+  @override
+  String get countDown => 'Осталось';
+
+  @override
+  String get countUp => 'Прошло';
 
   @override
   String get sectionLook => 'Внешний вид';
@@ -519,6 +540,61 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get widgetSolar => 'истинное солнечное время';
+
+  @override
+  String widgetSunriseIn(String d) {
+    return 'восход через $d';
+  }
+
+  @override
+  String widgetSunsetIn(String d) {
+    return 'закат через $d';
+  }
+
+  @override
+  String widgetIn(String d) {
+    return 'через $d';
+  }
+
+  @override
+  String widgetSinceSunrise(String d) {
+    return '$d с восхода';
+  }
+
+  @override
+  String widgetSinceSunset(String d) {
+    return '$d с заката';
+  }
+
+  @override
+  String widgetDayLeft(String p) {
+    return 'осталось $p % дня';
+  }
+
+  @override
+  String widgetNightLeft(String p) {
+    return 'осталось $p % ночи';
+  }
+
+  @override
+  String widgetDayPassed(String p) {
+    return 'прошло $p % дня';
+  }
+
+  @override
+  String widgetNightPassed(String p) {
+    return 'прошло $p % ночи';
+  }
+
+  @override
+  String widgetDayLength(String d) {
+    return 'день длится $d';
+  }
+
+  @override
+  String widgetNightLength(String d) {
+    return 'ночь длится $d';
+  }
 
   @override
   String widgetOffset(String offset) {
@@ -591,5 +667,89 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get widgetsHelpIos =>
-      'Эти настройки действуют для всех виджетов Sun Clock на экране «Домой». Виджеты на экране блокировки показывают время солнца в стиле системы.';
+      'Эти настройки действуют для всех виджетов Sun Clock. На экране блокировки им следуют и строка сведений, и кольцо хода, но не цвета и не выбор часов.';
+
+  @override
+  String get widgetDescription =>
+      'Время солнца и местное время, восход, закат и многое другое';
+
+  @override
+  String get colorWarmBlack => 'Тёплый чёрный';
+
+  @override
+  String get colorBlack => 'Чёрный';
+
+  @override
+  String get colorSlate => 'Графитовый';
+
+  @override
+  String get colorNavy => 'Тёмно-синий';
+
+  @override
+  String get colorDarkGreen => 'Тёмно-зелёный';
+
+  @override
+  String get colorDarkBrown => 'Тёмно-коричневый';
+
+  @override
+  String get colorBrown => 'Коричневый';
+
+  @override
+  String get colorBlueGrey => 'Серо-синий';
+
+  @override
+  String get colorWhite => 'Белый';
+
+  @override
+  String get colorCream => 'Кремовый';
+
+  @override
+  String get colorAmber => 'Янтарный';
+
+  @override
+  String get colorLightBlue => 'Голубой';
+
+  @override
+  String get colorLavender => 'Лавандовый';
+
+  @override
+  String get colorOrange => 'Оранжевый';
+
+  @override
+  String get colorMint => 'Мятный';
+
+  @override
+  String get openSea => 'Открытое море';
+
+  @override
+  String get followAfterRestartHelpIos =>
+      'Виджеты на экране «Домой» и экране блокировки следуют за телефоном, пока приложение закрыто, а также после перезагрузки. Нужен доступ к геопозиции «Всегда». Если выключено, они сохраняют последнее местоположение, пока вы не откроете приложение.';
+
+  @override
+  String get backgroundOffIos =>
+      'Доступ «Всегда» выключен, поэтому виджеты сохраняют последнее местоположение, пока вы не откроете приложение.';
+
+  @override
+  String get backgroundDisclosureIos =>
+      'Sun Clock получает ваше местоположение в фоновом режиме, в том числе когда приложение закрыто или не используется, чтобы время солнца в виджетах на экране «Домой» и экране блокировки оставалось верным в поездках и после перезагрузки телефона.\n\nВаше местоположение используется только на этом телефоне для расчёта времени солнца. Оно никогда не покидает телефон и никому не передаётся.\n\nКогда iOS спросит, разрешите доступ к геопозиции «Всегда». Если не спросит, выберите «Всегда» в разделе Настройки > Sun Clock > Геопозиция.';
+
+  @override
+  String axisMinutes(String n) {
+    return '$n мин';
+  }
+
+  @override
+  String axisHours(String h) {
+    return '$h ч';
+  }
+
+  @override
+  String axisHoursMinutes(String h, String m) {
+    return '$h ч $m';
+  }
+
+  @override
+  String chartRange(String label, String min, String max) {
+    return '$label: от $min до $max';
+  }
 }

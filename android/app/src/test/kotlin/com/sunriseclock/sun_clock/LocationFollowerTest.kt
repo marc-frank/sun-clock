@@ -30,6 +30,26 @@ class LocationFollowerTest {
     }
 
     @Test
+    fun aTripInSmallStepsStillDropsTheName() {
+        // 0.1° at a time, each step far below the 0.25° rule: the name goes
+        // once the phone is more than 0.25° from where the app set it.
+        var p = berlin
+        for (i in 1..2) p = LocationFollower.moved(p, 52.52 - 0.1 * i, 13.41)!!
+        assertEquals("Berlin", p.label) // 0.2° away
+        p = LocationFollower.moved(p, 52.22, 13.41)!!
+        assertEquals("52.22° N 13.41° E", p.label)
+        // Coordinates then follow every move, also back near the start.
+        p = LocationFollower.moved(p, 52.50, 13.41)!!
+        assertEquals("52.50° N 13.41° E", p.label)
+    }
+
+    @Test
+    fun theAnchorDefaultsToThePosition() {
+        assertEquals(52.52, berlin.labelLat, 1e-9)
+        assertEquals(13.41, berlin.labelLon, 1e-9)
+    }
+
+    @Test
     fun preciseFollowsSmallerMoves() {
         val p = berlin.copy(precise = true)
         val m = LocationFollower.moved(p, 52.5235, 13.41)

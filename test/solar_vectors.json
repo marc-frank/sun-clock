@@ -213,10 +213,10 @@
       "sunset": null,
       "solarNoon": "2026-06-21T10:19:00.542Z",
       "sunClock": {
-        "sunTimeMs": 42059458.0,
+        "sunTimeMs": 42059630.441,
         "isDay": true,
         "mode": "fallback",
-        "realMinutesPerSunHour": 60.0,
+        "realMinutesPerSunHour": 60.00907291666667,
         "next": null,
         "nextIsSunrise": null
       }
@@ -273,10 +273,10 @@
       "sunset": null,
       "solarNoon": "2026-11-28T10:32:05.105Z",
       "sunClock": {
-        "sunTimeMs": 43074895.0,
+        "sunTimeMs": 43074924.268,
         "isDay": false,
         "mode": "fallback",
-        "realMinutesPerSunHour": 60.0,
+        "realMinutesPerSunHour": 60.014040277777774,
         "next": null,
         "nextIsSunrise": null
       }
@@ -293,10 +293,10 @@
       "sunset": null,
       "solarNoon": "2026-12-21T10:42:12.616Z",
       "sunClock": {
-        "sunTimeMs": 43367384.0,
+        "sunTimeMs": 43367326.375,
         "isDay": false,
         "mode": "fallback",
-        "realMinutesPerSunHour": 60.0,
+        "realMinutesPerSunHour": 60.020663194444445,
         "next": null,
         "nextIsSunrise": null
       }
@@ -353,10 +353,210 @@
       "sunset": null,
       "solarNoon": "2026-05-23T10:40:55.653Z",
       "sunClock": {
-        "sunTimeMs": 82144347.0,
+        "sunTimeMs": 82141919.44,
         "isDay": true,
         "mode": "fallback",
-        "realMinutesPerSunHour": 60.0,
+        "realMinutesPerSunHour": 60.00374027777777,
+        "next": null,
+        "nextIsSunrise": null
+      }
+    },
+    {
+      "name": "tromso-last-sunrise-before-midnight-sun",
+      "instant": "2026-05-18T10:00:00.000Z",
+      "lat": 69.65,
+      "lon": 18.96,
+      "julianDay": 2461178.9166666665,
+      "declination": 19.59940939798191,
+      "equationOfTime": 3.5516034180155684,
+      "sunrise": "2026-05-17T22:51:05.589Z",
+      "sunset": null,
+      "solarNoon": "2026-05-18T10:40:36.573Z",
+      "sunClock": {
+        "sunTimeMs": 40763488.787,
+        "isDay": true,
+        "mode": "fallback",
+        "realMinutesPerSunHour": 60.001521527777776,
+        "next": null,
+        "nextIsSunrise": null
+      }
+    },
+    {
+      "name": "tromso-last-night-before-midnight-sun",
+      "instant": "2026-05-17T22:40:00.000Z",
+      "lat": 69.65,
+      "lon": 18.96,
+      "julianDay": 2461178.4444444445,
+      "declination": 19.495577938121496,
+      "equationOfTime": 3.56987731475478,
+      "sunrise": "2026-05-16T23:17:10.250Z",
+      "sunset": "2026-05-17T22:29:13.665Z",
+      "solarNoon": "2026-05-17T10:40:34.382Z",
+      "sunClock": {
+        "sunTimeMs": 86082995.052,
+        "isDay": false,
+        "mode": "normal",
+        "realMinutesPerSunHour": 1.8221166666666666,
+        "next": "2026-05-17T22:51:05.589Z",
+        "nextIsSunrise": true
+      }
+    },
+    {
+      "name": "tromso-first-sunset-after-midnight-sun",
+      "instant": "2026-07-25T12:00:00.000Z",
+      "lat": 69.65,
+      "lon": 18.96,
+      "julianDay": 2461247.0,
+      "declination": 19.583265297171256,
+      "equationOfTime": -6.561021302632605,
+      "sunrise": null,
+      "sunset": "2026-07-25T22:37:40.697Z",
+      "solarNoon": "2026-07-25T10:50:43.241Z",
+      "sunClock": {
+        "sunTimeMs": 47356752.457,
+        "isDay": true,
+        "mode": "fallback",
+        "realMinutesPerSunHour": 60.00009444444444,
+        "next": null,
+        "nextIsSunrise": null
+      }
+    },
+    {
+      "name": "tromso-first-night-after-midnight-sun",
+      "instant": "2026-07-25T22:50:00.000Z",
+      "lat": 69.65,
+      "lon": 18.96,
+      "julianDay": 2461247.451388889,
+      "declination": 19.484701748089464,
+      "equationOfTime": -6.563061184837744,
+      "sunrise": null,
+      "sunset": "2026-07-25T22:37:40.697Z",
+      "solarNoon": "2026-07-25T10:50:43.241Z",
+      "sunClock": {
+        "sunTimeMs": 84556809.157,
+        "isDay": false,
+        "mode": "normal",
+        "realMinutesPerSunHour": 2.2452097222222225,
+        "next": "2026-07-25T23:04:37.248Z",
+        "nextIsSunrise": true
+      }
+    },
+    {
+      "name": "kiruna-last-sunrise-before-midnight-sun",
+      "instant": "2026-05-27T10:00:00.000Z",
+      "lat": 67.8557,
+      "lon": 20.2253,
+      "julianDay": 2461187.9166666665,
+      "declination": 21.332953655094816,
+      "equationOfTime": 2.8274379720020146,
+      "sunrise": "2026-05-26T22:53:16.773Z",
+      "sunset": null,
+      "solarNoon": "2026-05-27T10:36:16.460Z",
+      "sunClock": {
+        "sunTimeMs": 41023712.617,
+        "isDay": true,
+        "mode": "fallback",
+        "realMinutesPerSunHour": 60.00475902777777,
+        "next": null,
+        "nextIsSunrise": null
+      }
+    },
+    {
+      "name": "kiruna-first-sunset-after-midnight-sun",
+      "instant": "2026-07-16T12:00:00.000Z",
+      "lat": 67.8557,
+      "lon": 20.2253,
+      "julianDay": 2461238.0,
+      "declination": 21.309617701128293,
+      "equationOfTime": -6.111400650191054,
+      "sunrise": null,
+      "sunset": "2026-07-16T22:25:34.143Z",
+      "solarNoon": "2026-07-16T10:45:12.327Z",
+      "sunClock": {
+        "sunTimeMs": 47687400.744,
+        "isDay": true,
+        "mode": "fallback",
+        "realMinutesPerSunHour": 60.00364027777778,
+        "next": null,
+        "nextIsSunrise": null
+      }
+    },
+    {
+      "name": "utqiagvik-polar-night-early-utc",
+      "instant": "2026-12-21T05:00:00.000Z",
+      "lat": 71.29,
+      "lon": -156.79,
+      "julianDay": 2461395.7083333335,
+      "declination": -23.436134811818967,
+      "equationOfTime": 2.0674535855679457,
+      "sunrise": null,
+      "sunset": null,
+      "solarNoon": "2026-12-21T22:25:27.139Z",
+      "sunClock": {
+        "sunTimeMs": 66894442.163,
+        "isDay": false,
+        "mode": "fallback",
+        "realMinutesPerSunHour": 60.02065,
+        "next": null,
+        "nextIsSunrise": null
+      }
+    },
+    {
+      "name": "utqiagvik-polar-night-before-utc-midnight",
+      "instant": "2026-12-21T23:59:59.000Z",
+      "lat": 71.29,
+      "lon": -156.79,
+      "julianDay": 2461396.499988426,
+      "declination": -23.437769075848326,
+      "equationOfTime": 1.6751430004695604,
+      "sunrise": null,
+      "sunset": null,
+      "solarNoon": "2026-12-21T22:25:27.139Z",
+      "sunClock": {
+        "sunTimeMs": 48869907.638,
+        "isDay": false,
+        "mode": "fallback",
+        "realMinutesPerSunHour": 60.020670833333334,
+        "next": null,
+        "nextIsSunrise": null
+      }
+    },
+    {
+      "name": "utqiagvik-polar-night-utc-midnight",
+      "instant": "2026-12-22T00:00:00.000Z",
+      "lat": 71.29,
+      "lon": -156.79,
+      "julianDay": 2461396.5,
+      "declination": -23.437769063794963,
+      "equationOfTime": 1.6751372620494596,
+      "sunrise": null,
+      "sunset": null,
+      "solarNoon": "2026-12-22T22:25:56.905Z",
+      "sunClock": {
+        "sunTimeMs": 48870907.294,
+        "isDay": false,
+        "mode": "fallback",
+        "realMinutesPerSunHour": 60.020670833333334,
+        "next": null,
+        "nextIsSunrise": null
+      }
+    },
+    {
+      "name": "svalbard-polar-day-solar-midnight",
+      "instant": "2026-06-21T23:00:00.000Z",
+      "lat": 78.22,
+      "lon": 15.65,
+      "julianDay": 2461213.4583333335,
+      "declination": 23.436846234452975,
+      "equationOfTime": -1.9238758931166022,
+      "sunrise": null,
+      "sunset": null,
+      "solarNoon": "2026-06-21T10:59:12.906Z",
+      "sunClock": {
+        "sunTimeMs": 40573.382,
+        "isDay": true,
+        "mode": "fallback",
+        "realMinutesPerSunHour": 60.00904791666667,
         "next": null,
         "nextIsSunrise": null
       }
@@ -393,10 +593,10 @@
       "sunset": null,
       "solarNoon": "2026-12-21T02:37:53.020Z",
       "sunClock": {
-        "sunTimeMs": 76926980.0,
+        "sunTimeMs": 76915373.171,
         "isDay": true,
         "mode": "fallback",
-        "realMinutesPerSunHour": 60.0,
+        "realMinutesPerSunHour": 60.02065555555556,
         "next": null,
         "nextIsSunrise": null
       }
@@ -413,10 +613,10 @@
       "sunset": null,
       "solarNoon": "2026-06-21T10:59:12.906Z",
       "sunClock": {
-        "sunTimeMs": 46847094.0,
+        "sunTimeMs": 46846544.106,
         "isDay": true,
         "mode": "fallback",
-        "realMinutesPerSunHour": 60.0,
+        "realMinutesPerSunHour": 60.00904791666667,
         "next": null,
         "nextIsSunrise": null
       }
@@ -433,10 +633,10 @@
       "sunset": null,
       "solarNoon": "2026-06-21T10:59:12.906Z",
       "sunClock": {
-        "sunTimeMs": 82847094.0,
+        "sunTimeMs": 82841116.175,
         "isDay": true,
         "mode": "fallback",
-        "realMinutesPerSunHour": 60.0,
+        "realMinutesPerSunHour": 60.00904791666667,
         "next": null,
         "nextIsSunrise": null
       }
@@ -453,10 +653,10 @@
       "sunset": null,
       "solarNoon": "2026-12-21T10:55:27.289Z",
       "sunClock": {
-        "sunTimeMs": 47072711.0,
+        "sunTimeMs": 47071377.705,
         "isDay": false,
         "mode": "fallback",
-        "realMinutesPerSunHour": 60.0,
+        "realMinutesPerSunHour": 60.02066388888889,
         "next": null,
         "nextIsSunrise": null
       }
@@ -473,10 +673,10 @@
       "sunset": null,
       "solarNoon": "2026-12-21T00:51:10.019Z",
       "sunClock": {
-        "sunTimeMs": 41929981.0,
+        "sunTimeMs": 41930417.125,
         "isDay": true,
         "mode": "fallback",
-        "realMinutesPerSunHour": 60.0,
+        "realMinutesPerSunHour": 60.02061111111111,
         "next": null,
         "nextIsSunrise": null
       }
@@ -493,10 +693,10 @@
       "sunset": null,
       "solarNoon": "2026-06-21T00:55:02.629Z",
       "sunClock": {
-        "sunTimeMs": 43497371.0,
+        "sunTimeMs": 43497326.105,
         "isDay": false,
         "mode": "fallback",
-        "realMinutesPerSunHour": 60.0,
+        "realMinutesPerSunHour": 60.009059722222226,
         "next": null,
         "nextIsSunrise": null
       }
@@ -593,10 +793,10 @@
       "sunset": null,
       "solarNoon": "2026-12-21T23:56:19.416Z",
       "sunClock": {
-        "sunTimeMs": 39820584.0,
+        "sunTimeMs": 39821746.799,
         "isDay": false,
         "mode": "fallback",
-        "realMinutesPerSunHour": 60.0,
+        "realMinutesPerSunHour": 60.02065208333333,
         "next": null,
         "nextIsSunrise": null
       }
@@ -613,10 +813,50 @@
       "sunset": null,
       "solarNoon": "2026-06-21T00:03:42.963Z",
       "sunClock": {
-        "sunTimeMs": 44777037.0,
+        "sunTimeMs": 44776798.874,
         "isDay": true,
         "mode": "fallback",
-        "realMinutesPerSunHour": 60.0,
+        "realMinutesPerSunHour": 60.00906111111111,
+        "next": null,
+        "nextIsSunrise": null
+      }
+    },
+    {
+      "name": "dateline-west-polar-day-early-utc",
+      "instant": "2026-02-10T00:05:00.000Z",
+      "lat": -80.0,
+      "lon": -179.9,
+      "julianDay": 2461081.503472222,
+      "declination": -14.414852352093833,
+      "equationOfTime": -14.214330087339233,
+      "sunrise": null,
+      "sunset": null,
+      "solarNoon": "2026-02-11T00:13:49.530Z",
+      "sunClock": {
+        "sunTimeMs": 42671142.869,
+        "isDay": true,
+        "mode": "fallback",
+        "realMinutesPerSunHour": 60.00100625,
+        "next": null,
+        "nextIsSunrise": null
+      }
+    },
+    {
+      "name": "dateline-east-polar-day-late-utc",
+      "instant": "2026-11-03T23:55:00.000Z",
+      "lat": -80.0,
+      "lon": 179.9,
+      "julianDay": 2461348.496527778,
+      "declination": -15.305319005355438,
+      "equationOfTime": 16.48942101750935,
+      "sunrise": null,
+      "sunset": null,
+      "solarNoon": "2026-11-02T23:43:54.508Z",
+      "sunClock": {
+        "sunTimeMs": 43865361.638,
+        "isDay": true,
+        "mode": "fallback",
+        "realMinutesPerSunHour": 60.000663888888894,
         "next": null,
         "nextIsSunrise": null
       }

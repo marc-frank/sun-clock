@@ -105,6 +105,35 @@ jobs:
           ls build/ios/iphoneos/Runner.app/PlugIns/SunClockWidget.appex
           plutil -p build/ios/iphoneos/Runner.app/PlugIns/SunClockWidget.appex/Info.plist | grep -E "NSExtensionPointIdentifier|CFBundleShortVersionString"
 
+      # The widget takes its version from Flutter's, like the app.
+      - name: The widget has the app's version
+        run: |
+          APP=build/ios/iphoneos/Runner.app
+          for KEY in CFBundleShortVersionString CFBundleVersion; do
+            A=$(/usr/libexec/PlistBuddy -c "Print $KEY" "$APP/Info.plist")
+            W=$(/usr/libexec/PlistBuddy -c "Print $KEY" "$APP/PlugIns/SunClockWidget.appex/Info.plist")
+            echo "$KEY: app $A, widget $W"
+            if [ -z "$A" ] || [ "$A" != "$W" ]; then
+              echo "The widget's $KEY differs from the app's"
+              exit 1
+            fi
+          done
+
+      # As release-ios.yml does for the .ipa: the ad-hoc signature that
+      # carries the App Group entitlements for sideloading tools.
+      - name: Embed the App Group entitlements (ad-hoc signature)
+        run: |
+          brew install ldid
+          APP=build/ios/iphoneos/Runner.app
+          ldid -Sios/SunClockWidget/SunClockWidget.entitlements "$APP/PlugIns/SunClockWidget.appex/SunClockWidget"
+          ldid -Sios/Runner/Runner.entitlements "$APP/Runner"
+          for BIN in "$APP/PlugIns/SunClockWidget.appex/SunClockWidget" "$APP/Runner"; do
+            if ! codesign -d --entitlements - "$BIN" 2>/dev/null | grep group.com.sunriseclock.sunClock >/dev/null; then
+              echo "No App Group entitlement in $BIN"
+              exit 1
+            fi
+          done
+
       # No iPhone to try it on: start the app in the simulator and take a
       # picture once it has drawn its first frames.
       - name: Run in the simulator

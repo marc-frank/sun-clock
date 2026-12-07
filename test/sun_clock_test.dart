@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sun_clock/solar.dart';
 import 'package:sun_clock/sun_clock.dart';
@@ -101,6 +103,107 @@ void main() {
       final r = sunClock(DateTime.utc(2026, 6, 21, 12), 78.22, 15.65); // Svalbard
       expect(r.mode, SunClockMode.solarTimeFallback);
       expect(r.isDay, isTrue);
+    });
+
+    test('solar-time fallback is continuous across 00:00 UTC and midnight',
+        () {
+      // Utqiaġvik in polar night: solar noon is near 22:27 UTC and moves by
+      // about 30 s a day, so a fixed noon per day would step back.
+      const la = 71.29, lo = -156.79;
+      var t = DateTime.utc(2026, 12, 20);
+      var last = sunClock(t, la, lo).sunTime.inMilliseconds;
+      for (var i = 0; i < 2 * 24 * 60; i++) {
+        t = t.add(const Duration(minutes: 1));
+        final r = sunClock(t, la, lo);
+        expect(r.mode, SunClockMode.solarTimeFallback);
+        final now = r.sunTime.inMilliseconds;
+        final step = (now - last) % (24 * 3600 * 1000);
+        expect(step, inInclusiveRange(59900, 60100), reason: 'at $t');
+        last = now;
+      }
+      // 12:00 exactly at each solar noon.
+      final noon = solarNoon(DateTime.utc(2026, 12, 21), lo);
+      expect(sunClock(noon, la, lo).sunTime.inMilliseconds,
+          closeTo(12 * 3600 * 1000, 1));
+    });
+
+    test('reads night in the last short night before the midnight sun', () {
+      // Tromsø: sunset 22:29 UTC, sunrise 22:51 UTC. The sunrise used to be
+      // lost, so the clock fell back to solar time and said "day".
+      final r = sunClock(DateTime.utc(2026, 5, 17, 22, 40), 69.65, 18.96);
+      expect(r.mode, SunClockMode.normal);
+      expect(r.isDay, isFalse);
+      expect(r.next!.isSunrise, isTrue);
+    });
+  });
+
+  group('events next to polar day and night', () {
+    // Elevation of the sun's centre (deg), without refraction.
+    double elevation(DateTime t, double lat, double lon) {
+      final p = solarParams(julianDay(t));
+      final utcMin = t.hour * 60 + t.minute + t.second / 60;
+      final ha = (utcMin + 4 * lon + p.equationOfTime) / 4 - 180;
+      double r(double d) => d * math.pi / 180;
+      final s = math.sin(r(lat)) * math.sin(r(p.declination)) +
+          math.cos(r(lat)) * math.cos(r(p.declination)) * math.cos(r(ha));
+      return math.asin(s) * 180 / math.pi;
+    }
+
+    // Lowest elevation between the solar noon of [day] and the noon a day
+    // before (rising) or after (setting), sampled every minute.
+    double lowest(DateTime day, double lat, double lon, bool rising) {
+      final noon = solarNoon(day, lon);
+      final from = rising ? noon.subtract(const Duration(days: 1)) : noon;
+      var low = 90.0;
+      for (var m = 0; m <= 24 * 60; m++) {
+        low = math.min(
+            low, elevation(from.add(Duration(minutes: m)), lat, lon));
+      }
+      return low;
+    }
+
+    // An event exists exactly when the sun really dips below the elevation
+    // in that night. Days within 0.01° of the limit are left out.
+    void check(String place, double lat, double lon, double elev,
+        DateTime from, DateTime to,
+        DateTime? Function(DateTime day, bool rising) event) {
+      for (var d = from; d.isBefore(to); d = d.add(const Duration(days: 1))) {
+        for (final rising in [true, false]) {
+          final low = lowest(d, lat, lon, rising);
+          if ((low - elev).abs() < 0.01) continue;
+          expect(event(d, rising) != null, low < elev,
+              reason: '$place ${d.toIso8601String()} rising: $rising, '
+                  'lowest $low');
+        }
+      }
+    }
+
+    test('sunrise and sunset around the midnight sun (Tromsø, Kiruna)', () {
+      for (final (place, lat, lon) in [
+        ('Tromsø', 69.65, 18.96),
+        ('Kiruna', 67.8557, 20.2253),
+      ]) {
+        check(place, lat, lon, -0.833, DateTime.utc(2026, 5, 10),
+            DateTime.utc(2026, 8, 5),
+            (d, rising) => sunEvent(d, lat, lon, rising: rising));
+      }
+      expect(sunEvent(DateTime.utc(2026, 5, 18), 69.65, 18.96, rising: true),
+          DateTime.utc(2026, 5, 17, 22, 51, 5, 589));
+      expect(sunEvent(DateTime.utc(2026, 7, 25), 69.65, 18.96, rising: false),
+          DateTime.utc(2026, 7, 25, 22, 37, 40, 697));
+    });
+
+    test('polar night still has no sunrise or sunset', () {
+      final d = DateTime.utc(2026, 12, 15);
+      expect(sunEvent(d, 69.65, 18.96, rising: true), isNull);
+      expect(sunEvent(d, 69.65, 18.96, rising: false), isNull);
+    });
+
+    test('blue-hour angle around the white nights (Anchorage)', () {
+      const lat = 61.22, lon = -149.90;
+      check('Anchorage', lat, lon, -6, DateTime.utc(2026, 5, 1),
+          DateTime.utc(2026, 8, 15),
+          (d, rising) => sunAtElevation(d, lat, lon, -6, rising: rising));
     });
   });
 }

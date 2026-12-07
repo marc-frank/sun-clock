@@ -1,7 +1,8 @@
 // Golden hour and blue hour, as photographers use them: golden hour while
 // the sun's centre is between 6° above and 4° below the horizon, blue hour
 // while it is between 4° and 6° below. Each happens in the morning and in
-// the evening of a local day.
+// the evening of a local day, or, at high latitudes, as one period through
+// solar noon or solar midnight (see [LightHours]).
 
 import 'dart:ui' show Color;
 
@@ -23,9 +24,14 @@ class LightPeriod {
 }
 
 class LightHours {
-  /// Morning first; empty where the sun doesn't cross the angles (polar
-  /// day or night). When the sun stays below 6° all day (high latitudes in
-  /// winter) the golden hour is one period from morning to evening.
+  /// Morning first; empty where the sun never enters the band that day.
+  /// At high latitudes a period can also be one long stretch: when the sun
+  /// stays below 6° all day (winter) the golden hour runs from morning to
+  /// evening, and when it peaks between −6° and −4° the blue hour runs
+  /// through solar noon. When the sun doesn't sink below −4° (summer) the
+  /// golden hour runs from the evening through solar midnight to the next
+  /// morning, and when it doesn't sink below −6° the blue hour does; such a
+  /// period ends on the next day.
   final List<LightPeriod> golden;
   final List<LightPeriod> blue;
   const LightHours(this.golden, this.blue);
@@ -46,17 +52,37 @@ LightHours lightHours(DateTime date, double lat, double lon, tz.Location zone) {
       lowDown = at(-4, false),
       blueDown = at(-6, false);
 
+  // Rising crossings of the next solar day, for periods that run through
+  // solar midnight. Only computed when needed.
+  final next = d.add(const Duration(days: 1));
+  DateTime? atNext(double elevation) =>
+      sunAtElevation(next, lat, lon, elevation, rising: true);
+
+  // A period through solar midnight is counted on the day it starts. The
+  // morning span of such a night then has no start (no crossing up from
+  // below the band that day), so it is not counted twice.
   final golden = <LightPeriod?>[
     if (highUp == null && highDown == null)
       span(lowUp, lowDown) // the sun never climbs past 6°
     else ...[
       span(lowUp, highUp),
-      span(highDown, lowDown),
+      if (lowDown != null)
+        span(highDown, lowDown)
+      else if (highDown != null)
+        span(highDown, atNext(6)), // never below −4°: through solar midnight
     ],
   ].whereType<LightPeriod>().toList();
-  final blue = [span(blueUp, lowUp), span(lowDown, blueDown)]
-      .whereType<LightPeriod>()
-      .toList();
+  final blue = <LightPeriod?>[
+    if (lowUp == null && lowDown == null)
+      span(blueUp, blueDown) // the sun peaks between −6° and −4°
+    else ...[
+      span(blueUp, lowUp),
+      if (blueDown != null)
+        span(lowDown, blueDown)
+      else if (lowDown != null)
+        span(lowDown, atNext(-4)), // never below −6°: through solar midnight
+    ],
+  ].whereType<LightPeriod>().toList();
   return LightHours(golden, blue);
 }
 

@@ -305,9 +305,16 @@
   "infoDayNight": "Day or night",
   "infoNext": "Next sunrise or sunset",
   "infoHourLength": "Length of a day or night hour",
+  "infoLength": "Length of the day or night",
   "infoOffset": "Sun time ahead of or behind local time",
   "infoPlace": "Place name",
   "infoProgress": "Progress of the day or night",
+  "progressBar": "Bar",
+  "progressTime": "Time until or since sunrise or sunset",
+  "progressPercent": "Percentage",
+  "countLabel": "Count",
+  "countDown": "Time left",
+  "countUp": "Time passed",
   "sectionLook": "Look",
   "background": "Background",
   "opacity": "Opacity {percent} %",
@@ -345,6 +352,94 @@
     }
   },
   "widgetSolar": "solar time",
+  "widgetSunriseIn": "sunrise in {d}",
+  "@widgetSunriseIn": {
+    "placeholders": {
+      "d": {
+        "type": "String"
+      }
+    }
+  },
+  "widgetSunsetIn": "sunset in {d}",
+  "@widgetSunsetIn": {
+    "placeholders": {
+      "d": {
+        "type": "String"
+      }
+    }
+  },
+  "widgetIn": "in {d}",
+  "@widgetIn": {
+    "placeholders": {
+      "d": {
+        "type": "String"
+      }
+    }
+  },
+  "widgetSinceSunrise": "{d} since sunrise",
+  "@widgetSinceSunrise": {
+    "placeholders": {
+      "d": {
+        "type": "String"
+      }
+    }
+  },
+  "widgetSinceSunset": "{d} since sunset",
+  "@widgetSinceSunset": {
+    "placeholders": {
+      "d": {
+        "type": "String"
+      }
+    }
+  },
+  "widgetDayLeft": "{p} % of day left",
+  "@widgetDayLeft": {
+    "placeholders": {
+      "p": {
+        "type": "String"
+      }
+    }
+  },
+  "widgetNightLeft": "{p} % of night left",
+  "@widgetNightLeft": {
+    "placeholders": {
+      "p": {
+        "type": "String"
+      }
+    }
+  },
+  "widgetDayPassed": "{p} % of day passed",
+  "@widgetDayPassed": {
+    "placeholders": {
+      "p": {
+        "type": "String"
+      }
+    }
+  },
+  "widgetNightPassed": "{p} % of night passed",
+  "@widgetNightPassed": {
+    "placeholders": {
+      "p": {
+        "type": "String"
+      }
+    }
+  },
+  "widgetDayLength": "day lasts {d}",
+  "@widgetDayLength": {
+    "placeholders": {
+      "d": {
+        "type": "String"
+      }
+    }
+  },
+  "widgetNightLength": "night lasts {d}",
+  "@widgetNightLength": {
+    "placeholders": {
+      "d": {
+        "type": "String"
+      }
+    }
+  },
   "widgetOffset": "sun time {offset}",
   "@widgetOffset": {
     "placeholders": {
@@ -418,5 +513,66 @@
     }
   },
   "addWidgetManualIos": "Touch and hold the home screen or Lock Screen, tap + or Edit → Add Widget, and choose Sun Clock.",
-  "widgetsHelpIos": "These settings apply to all Sun Clock widgets on the home screen. Lock Screen widgets show the sun time in the system's style."
+  "widgetsHelpIos": "These settings apply to all Sun Clock widgets. On the Lock Screen, the information line and the progress ring follow them too; colours and clock choice do not.",
+  "widgetDescription": "Sun time and local time, with sunrise, sunset and more",
+  "colorWarmBlack": "Warm black",
+  "colorBlack": "Black",
+  "colorSlate": "Slate",
+  "colorNavy": "Navy",
+  "colorDarkGreen": "Dark green",
+  "colorDarkBrown": "Dark brown",
+  "colorBrown": "Brown",
+  "colorBlueGrey": "Blue grey",
+  "colorWhite": "White",
+  "colorCream": "Cream",
+  "colorAmber": "Amber",
+  "colorLightBlue": "Light blue",
+  "colorLavender": "Lavender",
+  "colorOrange": "Orange",
+  "colorMint": "Mint",
+  "openSea": "Open sea",
+  "followAfterRestartHelpIos": "Lets the home-screen and Lock Screen widgets follow the phone while the app is closed, also after a restart. Needs location access \"Always\". When off, they keep the last position until you open the app.",
+  "backgroundOffIos": "Location access \"Always\" is off, so the widgets keep the last position until you open the app.",
+  "backgroundDisclosureIos": "Sun Clock collects your location in the background, also when the app is closed or not in use, so the sun time on the home-screen and Lock Screen widgets stays right while you travel and after the phone restarts.\n\nYour position is only used on this phone to calculate sun times. It never leaves the phone and is not shared with anyone.\n\nWhen iOS asks, allow location access \"Always\". If it does not ask, choose \"Always\" in Settings > Sun Clock > Location.",
+  "axisMinutes": "{n}m",
+  "@axisMinutes": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "axisHours": "{h}h",
+  "@axisHours": {
+    "placeholders": {
+      "h": {
+        "type": "String"
+      }
+    }
+  },
+  "axisHoursMinutes": "{h}h{m}",
+  "@axisHoursMinutes": {
+    "placeholders": {
+      "h": {
+        "type": "String"
+      },
+      "m": {
+        "type": "String"
+      }
+    }
+  },
+  "chartRange": "{label}: {min} to {max}",
+  "@chartRange": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "min": {
+        "type": "String"
+      },
+      "max": {
+        "type": "String"
+      }
+    }
+  }
 }

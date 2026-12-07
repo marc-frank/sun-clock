@@ -20,7 +20,7 @@ void main() {
         ),
       ),
     ));
-    expect(find.text('Today, 18 Nov · Europe/Berlin'), findsOneWidget);
+    expect(find.text('Today, 18 Nov · Berlin'), findsOneWidget);
     // Local 12:00 is a little after sun noon in November (short day hours).
     expect(find.textContaining('sun time · day'), findsOneWidget);
     expect(find.textContaining(RegExp(r'^\d\d:\d\d local time$')),

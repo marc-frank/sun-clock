@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The widget bar's fill (sun_widget.xml): the rounded shape scaled to
+     its level (0-10000 is 0-100 % of the width, set by SunWidget.kt), so
+     both ends stay round. "start" fills from the right in RTL languages. -->
+<scale xmlns:android="http://schemas.android.com/apk/res/android"
+    android:drawable="@drawable/widget_bar"
+    android:scaleGravity="start|center_vertical"
+    android:scaleWidth="100%" />

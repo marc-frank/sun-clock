@@ -1,12 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- A large clock in the home-screen widget (sun_widget.xml). -->
+    <!-- A large clock in the home-screen widget (sun_widget.xml). It grows
+         with the widget up to 128sp (the same cap as the app's preview, iOS
+         and SunWidget.MAX_CLOCK_DP) and shrinks down to 10sp on a small one
+         rather than lose digits. -->
     <style name="WidgetTime">
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">0dp</item>
         <item name="android:layout_weight">1</item>
-        <item name="android:autoSizeMaxTextSize">64sp</item>
-        <item name="android:autoSizeMinTextSize">16sp</item>
+        <item name="android:autoSizeMaxTextSize">128sp</item>
+        <item name="android:autoSizeMinTextSize">10sp</item>
         <item name="android:autoSizeTextType">uniform</item>
         <item name="android:fontFamily">sans-serif-medium</item>
         <item name="android:fontFeatureSettings">tnum</item>

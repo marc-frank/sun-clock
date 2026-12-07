@@ -1,0 +1,6 @@
+// Base build settings of the widget extension (set by
+// tool/ios/add_widget_target.rb): Flutter's generated values, so its
+// version follows pubspec.yaml and --build-name/--build-number like the
+// app's. Not Flutter/Release.xcconfig: CocoaPods adds the app's pod
+// settings there, which the extension must not link.
+#include "../Flutter/Generated.xcconfig"

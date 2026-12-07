@@ -457,6 +457,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get infoHourLength => 'Duración de una hora de día o de noche';
 
   @override
+  String get infoLength => 'Duración del día o de la noche';
+
+  @override
   String get infoOffset => 'Adelanto o retraso respecto a la hora local';
 
   @override
@@ -464,6 +467,25 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get infoProgress => 'Avance del día o de la noche';
+
+  @override
+  String get progressBar => 'Barra';
+
+  @override
+  String get progressTime =>
+      'Tiempo hasta o desde la salida o la puesta del sol';
+
+  @override
+  String get progressPercent => 'Porcentaje';
+
+  @override
+  String get countLabel => 'Contar';
+
+  @override
+  String get countDown => 'Restante';
+
+  @override
+  String get countUp => 'Transcurrido';
 
   @override
   String get sectionLook => 'Aspecto';
@@ -518,6 +540,61 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get widgetSolar => 'hora solar verdadera';
+
+  @override
+  String widgetSunriseIn(String d) {
+    return 'salida en $d';
+  }
+
+  @override
+  String widgetSunsetIn(String d) {
+    return 'puesta en $d';
+  }
+
+  @override
+  String widgetIn(String d) {
+    return 'en $d';
+  }
+
+  @override
+  String widgetSinceSunrise(String d) {
+    return '$d desde la salida';
+  }
+
+  @override
+  String widgetSinceSunset(String d) {
+    return '$d desde la puesta';
+  }
+
+  @override
+  String widgetDayLeft(String p) {
+    return 'queda $p % del día';
+  }
+
+  @override
+  String widgetNightLeft(String p) {
+    return 'queda $p % de la noche';
+  }
+
+  @override
+  String widgetDayPassed(String p) {
+    return 'transcurrido $p % del día';
+  }
+
+  @override
+  String widgetNightPassed(String p) {
+    return 'transcurrido $p % de la noche';
+  }
+
+  @override
+  String widgetDayLength(String d) {
+    return 'día de $d';
+  }
+
+  @override
+  String widgetNightLength(String d) {
+    return 'noche de $d';
+  }
 
   @override
   String widgetOffset(String offset) {
@@ -590,5 +667,89 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get widgetsHelpIos =>
-      'Estos ajustes se aplican a todos los widgets de Sun Clock de la pantalla de inicio. Los widgets de la pantalla de bloqueo muestran la hora del sol con el estilo del sistema.';
+      'Estos ajustes se aplican a todos los widgets de Sun Clock. En la pantalla bloqueada también los siguen la línea de información y el anillo de avance, pero no los colores ni la elección de reloj.';
+
+  @override
+  String get widgetDescription =>
+      'Hora del sol y hora local, con salida y puesta del sol y más';
+
+  @override
+  String get colorWarmBlack => 'Negro cálido';
+
+  @override
+  String get colorBlack => 'Negro';
+
+  @override
+  String get colorSlate => 'Pizarra';
+
+  @override
+  String get colorNavy => 'Azul marino';
+
+  @override
+  String get colorDarkGreen => 'Verde oscuro';
+
+  @override
+  String get colorDarkBrown => 'Marrón oscuro';
+
+  @override
+  String get colorBrown => 'Marrón';
+
+  @override
+  String get colorBlueGrey => 'Gris azulado';
+
+  @override
+  String get colorWhite => 'Blanco';
+
+  @override
+  String get colorCream => 'Crema';
+
+  @override
+  String get colorAmber => 'Ámbar';
+
+  @override
+  String get colorLightBlue => 'Azul claro';
+
+  @override
+  String get colorLavender => 'Lavanda';
+
+  @override
+  String get colorOrange => 'Naranja';
+
+  @override
+  String get colorMint => 'Menta';
+
+  @override
+  String get openSea => 'Mar abierto';
+
+  @override
+  String get followAfterRestartHelpIos =>
+      'Los widgets de la pantalla de inicio y de bloqueo siguen al teléfono con la aplicación cerrada, también tras reiniciar. Necesita el permiso de ubicación \"Siempre\". Si no, mantienen la última ubicación hasta que abras la aplicación.';
+
+  @override
+  String get backgroundOffIos =>
+      'El permiso \"Siempre\" está desactivado, así que los widgets mantienen la última ubicación hasta que abras la aplicación.';
+
+  @override
+  String get backgroundDisclosureIos =>
+      'Sun Clock recopila tu ubicación en segundo plano, también cuando la aplicación está cerrada o no se usa, para que la hora del sol de los widgets de la pantalla de inicio y de bloqueo sea correcta cuando viajas y tras reiniciar el teléfono.\n\nTu ubicación solo se usa en este teléfono para calcular las horas del sol. Nunca sale del teléfono ni se comparte con nadie.\n\nCuando iOS te lo pregunte, permite el acceso a la ubicación \"Siempre\". Si no pregunta, elige \"Siempre\" en Ajustes > Sun Clock > Ubicación.';
+
+  @override
+  String axisMinutes(String n) {
+    return '$n min';
+  }
+
+  @override
+  String axisHours(String h) {
+    return '$h h';
+  }
+
+  @override
+  String axisHoursMinutes(String h, String m) {
+    return '$h h $m';
+  }
+
+  @override
+  String chartRange(String label, String min, String max) {
+    return '$label: de $min a $max';
+  }
 }

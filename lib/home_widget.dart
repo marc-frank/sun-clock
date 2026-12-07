@@ -19,6 +19,11 @@ enum WidgetLayout { stacked, side }
 /// The large (or left) clock when both are shown.
 enum WidgetFirst { sun, local }
 
+/// How the time, the percentage and the bar for the day or night count:
+/// down to the next sunrise or sunset (what is left), or up from the last
+/// one (what has passed).
+enum WidgetCount { down, up }
+
 @immutable
 class WidgetConfig {
   final WidgetClocks clocks;
@@ -32,11 +37,24 @@ class WidgetConfig {
   final bool dayNight;
   final bool next;
   final bool hourLength;
+
+  /// How long the current day or night lasts, sunrise to sunset or back.
+  final bool dayLength;
   final bool offset;
   final bool place;
 
-  /// A bar for how much of the current day or night has passed.
+  /// The time until the next sunrise or sunset (counting down) or since
+  /// the last one (counting up).
+  final bool switchTime;
+
+  /// The percentage of the current day or night left or passed.
+  final bool percent;
+
+  /// A bar for how much of the current day or night is left or has passed.
   final bool progress;
+
+  /// Direction of [switchTime], [percent] and [progress].
+  final WidgetCount count;
 
   /// ARGB; the alpha is the background's opacity.
   final int background;
@@ -61,9 +79,13 @@ class WidgetConfig {
     this.dayNight = true,
     this.next = true,
     this.hourLength = false,
+    this.dayLength = false,
     this.offset = false,
     this.place = false,
+    this.switchTime = false,
+    this.percent = false,
     this.progress = false,
+    this.count = WidgetCount.down,
     this.background = 0xFF1C1B17,
     this.corners = 16,
     this.autoColors = true,
@@ -94,9 +116,13 @@ class WidgetConfig {
     bool? dayNight,
     bool? next,
     bool? hourLength,
+    bool? dayLength,
     bool? offset,
     bool? place,
+    bool? switchTime,
+    bool? percent,
     bool? progress,
+    WidgetCount? count,
     int? background,
     int? corners,
     bool? autoColors,
@@ -111,9 +137,13 @@ class WidgetConfig {
         dayNight: dayNight ?? this.dayNight,
         next: next ?? this.next,
         hourLength: hourLength ?? this.hourLength,
+        dayLength: dayLength ?? this.dayLength,
         offset: offset ?? this.offset,
         place: place ?? this.place,
+        switchTime: switchTime ?? this.switchTime,
+        percent: percent ?? this.percent,
         progress: progress ?? this.progress,
+        count: count ?? this.count,
         background: background ?? this.background,
         corners: corners ?? this.corners,
         autoColors: autoColors ?? this.autoColors,
@@ -136,9 +166,13 @@ class WidgetConfig {
         'dayNight': dayNight,
         'next': next,
         'hourLength': hourLength,
+        'dayLength': dayLength,
         'offset': offset,
         'place': place,
+        'switchTime': switchTime,
+        'percent': percent,
         'progress': progress,
+        'count': count.name,
         'background': background,
         'corners': corners,
         'autoColors': autoColors,
@@ -150,13 +184,15 @@ class WidgetConfig {
       values.where((e) => e.name == v).firstOrNull ?? fallback;
 
   /// Missing or malformed values fall back to the defaults. Colours may come
-  /// back from Android as negative 32-bit ints.
+  /// back from Android as negative 32-bit ints. Settings saved before there
+  /// was a direction keep their bar filling up.
   factory WidgetConfig.fromMap(Map<Object?, Object?> m) {
     const d = WidgetConfig();
     bool b(String k, bool fallback) => m[k] is bool ? m[k] as bool : fallback;
     int color(String k, int fallback) =>
         m[k] is int ? (m[k] as int) & 0xFFFFFFFF : fallback;
     final corners = m['corners'];
+    final progress = b('progress', d.progress);
     return WidgetConfig(
       clocks: _enum(WidgetClocks.values, m['clocks'], d.clocks),
       layout: _enum(WidgetLayout.values, m['layout'], d.layout),
@@ -165,9 +201,14 @@ class WidgetConfig {
       dayNight: b('dayNight', d.dayNight),
       next: b('next', d.next),
       hourLength: b('hourLength', d.hourLength),
+      dayLength: b('dayLength', d.dayLength),
       offset: b('offset', d.offset),
       place: b('place', d.place),
-      progress: b('progress', d.progress),
+      switchTime: b('switchTime', d.switchTime),
+      percent: b('percent', d.percent),
+      progress: progress,
+      count: _enum(WidgetCount.values, m['count'],
+          m.containsKey('count') || !progress ? d.count : WidgetCount.up),
       background: color('background', d.background),
       corners: corners is int && cornerChoices.contains(corners)
           ? corners
@@ -215,11 +256,26 @@ class HomeWidgets {
           'offsetAhead': l.widgetOffset(l.offsetAhead('{d}')),
           'offsetBehind': l.widgetOffset(l.offsetBehind('{d}')),
           'offsetSame': l.widgetOffset(l.offsetInStep),
+          'sunriseIn': l.widgetSunriseIn('{d}'),
+          'sunsetIn': l.widgetSunsetIn('{d}'),
+          'inDuration': l.widgetIn('{d}'),
+          'sinceSunrise': l.widgetSinceSunrise('{d}'),
+          'sinceSunset': l.widgetSinceSunset('{d}'),
+          'dayLeft': l.widgetDayLeft('{p}'),
+          'nightLeft': l.widgetNightLeft('{p}'),
+          'dayPassed': l.widgetDayPassed('{p}'),
+          'nightPassed': l.widgetNightPassed('{p}'),
+          'dayLength': l.widgetDayLength('{d}'),
+          'nightLength': l.widgetNightLength('{d}'),
           'dayHour': l.dayHourEquals('{n}'),
           'nightHour': l.nightHourEquals('{n}'),
           'minutes': l.minutesShort('{n}'),
           'hoursMinutes': l.hoursMinutes('{h}', '{m}'),
-          'description': l.widgetsTileHelp,
+          // Under the widget's name in the widget gallery, as Android's
+          // widget_description.
+          'description': l.widgetDescription,
+          // Formats times in the app's language (iOS widget).
+          'locale': l.localeName,
         },
       });
     } catch (_) {}
@@ -247,11 +303,15 @@ class HomeWidgets {
   }
 
   /// Stores the settings and redraws the widget. New widgets start with the
-  /// settings saved last.
+  /// settings saved last. iOS widgets cannot be see-through, so iOS stores
+  /// the background opaque, as it is drawn.
   static Future<void> save(int id, WidgetConfig config) async {
+    final c = isIOS
+        ? config.copyWith(background: config.background | 0xFF000000)
+        : config;
     try {
-      await _channel.invokeMethod<void>(
-          'setConfig', {'id': id, 'config': config.toMap()});
+      await _channel
+          .invokeMethod<void>('setConfig', {'id': id, 'config': c.toMap()});
     } catch (_) {}
   }
 

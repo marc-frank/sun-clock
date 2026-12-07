@@ -154,7 +154,7 @@ class _YearChartsState extends State<YearCharts> {
     final sunTimes = _Section(
       fill: grid,
       title: l.sunriseAndSunset,
-      subtitle: l.chartLocalTime('${today.year}', _zone.name),
+      subtitle: l.chartLocalTime('${today.year}', zoneLabel(_zone, today)),
       legend: [
         _LegendItem(dayColor, l.sunrise),
         _LegendItem(const Color(0xFFFF7043), l.sunset),
@@ -173,12 +173,16 @@ class _YearChartsState extends State<YearCharts> {
         day: i == null || i >= days.length ? null : days[i].date,
         clock: widget.clock,
         compact: grid,
-        section: (title, subtitle, legend, chart) => _Section(
-            fill: grid,
-            title: title,
-            subtitle: subtitle,
-            legend: legend,
-            chart: chart),
+        section: (title, subtitle, legend, chart,
+                {trailing, subtitleReserve = const []}) =>
+            _Section(
+                fill: grid,
+                title: title,
+                subtitle: subtitle,
+                legend: legend,
+                chart: chart,
+                trailing: trailing,
+                subtitleReserve: subtitleReserve),
       ),
     );
     final hours = _Section(
@@ -266,6 +270,10 @@ class _YearChartsState extends State<YearCharts> {
   }
 }
 
+/// Padding of a panel in the wide grid; the map panel uses it too, so the
+/// four panel titles line up.
+const gridPanelPadding = EdgeInsets.fromLTRB(12, 10, 12, 8);
+
 class _Section extends StatelessWidget {
   final String title;
   final String subtitle;
@@ -276,12 +284,23 @@ class _Section extends StatelessWidget {
   /// left, with tighter spacing and a one-line subtitle.
   final bool fill;
 
+  /// With [fill]: a live value shown after the title; the title and
+  /// subtitle are ellipsized first.
+  final String? trailing;
+
+  /// Without [fill]: other subtitles this section can switch to. The card
+  /// keeps the height of the tallest, so it does not change height (and move
+  /// the chart below under the finger) when the subtitle changes.
+  final List<String> subtitleReserve;
+
   const _Section(
       {required this.title,
       required this.subtitle,
       required this.legend,
       required this.chart,
-      this.fill = false});
+      this.fill = false,
+      this.trailing,
+      this.subtitleReserve = const []});
 
   @override
   Widget build(BuildContext context) {
@@ -293,20 +312,41 @@ class _Section extends StatelessWidget {
         color:
             theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.35),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 10, 12, 8),
+          padding: gridPanelPadding,
           child:
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             // Title and subtitle on one line, to leave the chart room.
-            Text.rich(
-              TextSpan(children: [
-                TextSpan(text: title, style: theme.textTheme.titleSmall),
-                TextSpan(
-                    text: '  $subtitle',
-                    style: theme.textTheme.bodySmall
-                        ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+            LayoutBuilder(
+              builder: (context, box) => Row(children: [
+                Expanded(
+                  child: Text.rich(
+                    TextSpan(children: [
+                      TextSpan(text: title, style: theme.textTheme.titleSmall),
+                      TextSpan(
+                          text: '  $subtitle',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant)),
+                    ]),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                if (trailing != null)
+                  // Takes the room it needs first; only with very large
+                  // text is it cut too, rather than overflowing the panel.
+                  ConstrainedBox(
+                    constraints: BoxConstraints(maxWidth: box.maxWidth),
+                    child: Padding(
+                      padding: const EdgeInsets.only(left: 8),
+                      child: Text(trailing!,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                              fontWeight: FontWeight.w600,
+                              fontFeatures: tabular)),
+                    ),
+                  ),
               ]),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
             ),
             const SizedBox(height: 4),
             Wrap(spacing: 12, children: legend),
@@ -316,6 +356,8 @@ class _Section extends StatelessWidget {
         ),
       );
     }
+    final subtitleStyle = theme.textTheme.bodySmall
+        ?.copyWith(color: theme.colorScheme.onSurfaceVariant);
     return Card(
       elevation: 0,
       color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.35),
@@ -323,9 +365,19 @@ class _Section extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(title, style: theme.textTheme.titleMedium),
-          Text(subtitle,
-              style: theme.textTheme.bodySmall
-                  ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+          // The hidden reserves only take up room: the card is as tall as
+          // the longest subtitle it can show.
+          Stack(children: [
+            for (final r in subtitleReserve)
+              Visibility(
+                visible: false,
+                maintainSize: true,
+                maintainAnimation: true,
+                maintainState: true,
+                child: Text(r, style: subtitleStyle),
+              ),
+            Text(subtitle, style: subtitleStyle),
+          ]),
           const SizedBox(height: 8),
           Wrap(spacing: 16, children: legend),
           const SizedBox(height: 16),
@@ -359,14 +411,18 @@ class _LegendItem extends StatelessWidget {
 
 // ---------------------------------------------------------------------------
 
+/// The style of the axis labels.
+TextStyle? _axisStyle(BuildContext context) => Theme.of(context)
+    .textTheme
+    .labelSmall
+    ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant);
+
 FlTitlesData _titles(BuildContext context,
     {required double yInterval,
     required String Function(double) yLabel,
-    required int dayCount}) {
-  final style = Theme.of(context)
-      .textTheme
-      .labelSmall
-      ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant);
+    required int dayCount,
+    required AxisMetrics metrics}) {
+  final style = _axisStyle(context);
   // First letter of each month: J F M A M J J A S O N D.
   final months = [
     for (final m in monthNames(context.l10n)) m.substring(0, 1).toUpperCase()
@@ -377,14 +433,20 @@ FlTitlesData _titles(BuildContext context,
     leftTitles: AxisTitles(
       sideTitles: SideTitles(
         showTitles: true,
-        reservedSize: _leftReserved,
+        reservedSize: metrics.left,
         interval: yInterval,
         getTitlesWidget: (v, meta) {
           // Only whole steps: the ends of a gliding range are fractional.
           if (!onInterval(v, yInterval)) return const SizedBox.shrink();
           return Padding(
-            padding: const EdgeInsets.only(right: 6),
-            child: Text(yLabel(v), style: style, textAlign: TextAlign.right),
+            padding: const EdgeInsets.only(right: axisLabelGap),
+            // One line: a label that still does not fit runs out to the
+            // left instead of breaking mid-number.
+            child: Text(yLabel(v),
+                style: style,
+                textAlign: TextAlign.right,
+                maxLines: 1,
+                softWrap: false),
           );
         },
       ),
@@ -392,14 +454,14 @@ FlTitlesData _titles(BuildContext context,
     bottomTitles: AxisTitles(
       sideTitles: SideTitles(
         showTitles: true,
-        reservedSize: 22,
+        reservedSize: metrics.bottom,
         interval: dayCount / 12,
         getTitlesWidget: (v, meta) {
           final m = (v / (dayCount / 12)).round();
           if (m < 0 || m > 11) return const SizedBox.shrink();
           return Padding(
-            padding: const EdgeInsets.only(top: 6),
-            child: Text(months[m], style: style),
+            padding: const EdgeInsets.only(top: axisLabelGap),
+            child: Text(months[m], style: style, maxLines: 1, softWrap: false),
           );
         },
       ),
@@ -418,7 +480,10 @@ FlGridData _grid(BuildContext context, double yInterval, int dayCount) {
   );
 }
 
-VerticalLine _todayLine(BuildContext context, double x) {
+/// The dashed "today" line. Its label goes on the side with more room:
+/// fl_chart clips it at the plot's edge, and late in the year there is no
+/// room to the right of the line.
+VerticalLine _todayLine(BuildContext context, double x, double maxX) {
   final today = context.l10n.today;
   return VerticalLine(
     x: x,
@@ -427,15 +492,12 @@ VerticalLine _todayLine(BuildContext context, double x) {
     dashArray: [4, 4],
     label: VerticalLineLabel(
       show: true,
-      alignment: Alignment.topRight,
+      alignment: x > maxX / 2 ? Alignment.topLeft : Alignment.topRight,
       labelResolver: (_) => today,
       style: Theme.of(context).textTheme.labelSmall,
     ),
   );
 }
-
-/// Width of the y-axis labels; the plot starts this far from the left.
-const double _leftReserved = 40;
 
 /// A line chart you can scrub through with a finger.
 ///
@@ -444,11 +506,17 @@ const double _leftReserved = 40;
 /// tap pins the infobox on that day until the next touch.
 class _ScrubChart extends StatefulWidget {
   final LineChartData data;
+
+  /// Width of the y labels; the plot starts this far from the left.
   final double reservedLeft;
+
+  /// What a screen reader says for the chart, which it cannot see.
+  final String summary;
 
   /// The day index under the finger, null when let go.
   final ValueChanged<int?>? onScrub;
-  const _ScrubChart(this.data, {required this.reservedLeft, this.onScrub});
+  const _ScrubChart(this.data,
+      {required this.reservedLeft, required this.summary, this.onScrub});
 
   @override
   State<_ScrubChart> createState() => _ScrubChartState();
@@ -497,6 +565,17 @@ class _ScrubChartState extends State<_ScrubChart> {
 
   @override
   Widget build(BuildContext context) {
+    // A summary instead of the chart's own nodes: the drawing says nothing
+    // to a screen reader, and the tap action it would offer pins the first
+    // day of the year.
+    return Semantics(
+      container: true,
+      label: widget.summary,
+      child: ExcludeSemantics(child: _chart()),
+    );
+  }
+
+  Widget _chart() {
     return LayoutBuilder(builder: (context, box) {
       final width = box.maxWidth;
       return RawGestureDetector(
@@ -582,8 +661,18 @@ class _SunTimesChart extends StatelessWidget {
     }
     final n = days.length;
     final l = context.l10n;
+    final summary = [
+      _range(l, l.sunrise, [for (final d in days) d.sunrise], hoursToHm),
+      _range(l, l.sunset, [for (final d in days) d.sunset], hoursToHm),
+    ].whereType<String>().join('\n');
+    String yLabel(double v) => '${two(v.round())}:00';
     return LayoutBuilder(builder: (context, box) {
-      final step = axisStep(6, 24, box.maxHeight, const [6, 12]);
+      final m = axisMetrics(context, _axisStyle(context), [
+        for (var h = 0; h <= 24; h += 6) yLabel(h.toDouble()),
+        ...chartLabelSamples(l),
+      ]);
+      final step = axisStep(6, 24, box.maxHeight, const [6, 12],
+          minGap: m.minGap, bottomReserved: m.bottom);
       return _ScrubChart(
           LineChartData(
             minX: 0,
@@ -592,9 +681,7 @@ class _SunTimesChart extends StatelessWidget {
             maxY: 24,
             clipData: const FlClipData.all(),
             titlesData: _titles(context,
-                yInterval: step,
-                yLabel: (v) => '${two(v.round())}:00',
-                dayCount: n),
+                yInterval: step, yLabel: yLabel, dayCount: n, metrics: m),
             gridData: _grid(context, 3, n),
             borderData: FlBorderData(show: false),
             lineBarsData: [
@@ -607,8 +694,9 @@ class _SunTimesChart extends StatelessWidget {
                   toIndex: 1,
                   color: dayColor.withValues(alpha: 0.15)),
             ],
-            extraLinesData: ExtraLinesData(
-                verticalLines: [_todayLine(context, todayIndex)]),
+            extraLinesData: ExtraLinesData(verticalLines: [
+              _todayLine(context, todayIndex, (n - 1).toDouble())
+            ]),
             lineTouchData: _touch(
                 context,
                 days,
@@ -616,7 +704,8 @@ class _SunTimesChart extends StatelessWidget {
                     ? l.sunriseAt(hoursToHm(s.y))
                     : l.sunsetAt(hoursToHm(s.y))),
           ),
-          reservedLeft: _leftReserved,
+          reservedLeft: m.left,
+          summary: summary,
           onScrub: onScrub);
     });
   }
@@ -655,14 +744,25 @@ class _HourLengthChart extends StatelessWidget {
     // Round the range outward to 15 minutes, with a little air.
     final n = days.length;
     final l = context.l10n;
+    String minutes(double m) => l.minutesShort('${m.round()}');
+    final summary = [
+      _range(l, l.dayHour, [for (final d in days) d.dayHourMinutes], minutes),
+      _range(
+          l, l.nightHour, [for (final d in days) d.nightHourMinutes], minutes),
+    ].whereType<String>().join('\n');
+    String yLabel(double v) => l.axisMinutes('${v.round()}');
     return LayoutBuilder(builder: (context, box) {
       final base = (hi - lo) > 60 ? 30.0 : 15.0;
       // The range keeps the fine step; a short chart only labels fewer
       // lines.
       final minY = ((lo - 3) / base).floorToDouble() * base;
       final maxY = ((hi + 3) / base).ceilToDouble() * base;
-      final interval =
-          axisStep(base, maxY - minY, box.maxHeight, const [15, 30, 60]);
+      // An hour lasts at most 120 minutes: three digits are the widest.
+      final m = axisMetrics(
+          context, _axisStyle(context), [yLabel(120), ...chartLabelSamples(l)]);
+      final interval = axisStep(
+          base, maxY - minY, box.maxHeight, const [15, 30, 60],
+          minGap: m.minGap, bottomReserved: m.bottom);
       // The range follows the place; it glides when the place changes.
       return AnimatedYRange(
         min: minY < 0 ? 0 : minY,
@@ -675,14 +775,14 @@ class _HourLengthChart extends StatelessWidget {
               maxY: maxY,
               clipData: const FlClipData.all(),
               titlesData: _titles(context,
-                  yInterval: interval,
-                  yLabel: (v) => '${v.round()}m',
-                  dayCount: n),
+                  yInterval: interval, yLabel: yLabel, dayCount: n, metrics: m),
               gridData: _grid(context, interval, n),
               borderData: FlBorderData(show: false),
               lineBarsData: [_line(day, dayColor), _line(night, nightColor)],
               extraLinesData: ExtraLinesData(
-                verticalLines: [_todayLine(context, todayIndex)],
+                verticalLines: [
+                  _todayLine(context, todayIndex, (n - 1).toDouble())
+                ],
                 horizontalLines: [
                   HorizontalLine(
                     y: 60,
@@ -692,7 +792,8 @@ class _HourLengthChart extends StatelessWidget {
                     label: HorizontalLineLabel(
                       show: true,
                       alignment: Alignment.topLeft,
-                      labelResolver: (_) => l.minutesShort('60'),
+                      // The same unit as the axis next to it.
+                      labelResolver: (_) => yLabel(60),
                       style: Theme.of(context).textTheme.labelSmall,
                     ),
                   ),
@@ -705,9 +806,24 @@ class _HourLengthChart extends StatelessWidget {
                       ? l.dayHourValue(s.y.toStringAsFixed(1))
                       : l.nightHourValue(s.y.toStringAsFixed(1))),
             ),
-            reservedLeft: _leftReserved,
+            reservedLeft: m.left,
+            summary: summary,
             onScrub: onScrub),
       );
     });
   }
+}
+
+/// "Sunrise: 04:43 to 08:17" for a screen reader: the lowest and highest of
+/// [values] through the year, or null when there are none (polar night).
+String? _range(AppLocalizations l, String label, List<double?> values,
+    String Function(double) format) {
+  final known = values.whereType<double>();
+  if (known.isEmpty) return null;
+  var lo = known.first, hi = known.first;
+  for (final v in known) {
+    if (v < lo) lo = v;
+    if (v > hi) hi = v;
+  }
+  return l.chartRange(label, format(lo), format(hi));
 }

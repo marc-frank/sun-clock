@@ -107,7 +107,7 @@ class _ConverterPanelState extends State<ConverterPanel> {
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Text(l.convertTime, style: theme.textTheme.headlineSmall),
       Text(
-          l.todayLine(dayMonthLabel(l, _today), widget.zone.name),
+          l.todayLine(dayMonthLabel(l, _today), zoneLabel(widget.zone, _today)),
           style: muted),
       const SizedBox(height: 20),
       _Row(
@@ -170,8 +170,8 @@ class _Row extends StatelessWidget {
           Icon(Icons.arrow_forward,
               size: 18, color: theme.colorScheme.onSurfaceVariant),
           Text(result,
-              style: theme.textTheme.titleMedium
-                  ?.copyWith(fontFeatures: tabular)),
+              style:
+                  theme.textTheme.titleMedium?.copyWith(fontFeatures: tabular)),
         ],
       ),
     ]);

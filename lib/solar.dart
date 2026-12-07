@@ -99,17 +99,39 @@ SpreadsheetRow spreadsheetRow(
 /// row's time), this re-evaluates the formula at the event itself, which is
 /// a few seconds more accurate. Returns null when the sun does not rise/set.
 DateTime? sunEvent(DateTime utcDate, double latitude, double longitude,
-    {required bool rising}) {
+        {required bool rising}) =>
+    _crossing(utcDate, longitude, rising,
+        (declination) => hourAngleSunrise(latitude, declination));
+
+/// The iteration behind [sunEvent] and [sunAtElevation]: [hourAngle] gives
+/// the event's hour angle for a declination, or null if there is none.
+///
+/// It starts at solar noon. Next to polar day the sun only just dips at
+/// solar midnight, 12 h from noon, and the declination at noon can already
+/// say "no event" although there is one at the event's own time. So when
+/// the first, noon-based pass finds none, it starts again from solar
+/// midnight on the event's side of the day. The event counts only if it
+/// still exists at the time the iteration converged to.
+DateTime? _crossing(DateTime utcDate, double longitude, bool rising,
+    double? Function(double declination) hourAngle) {
   final day = DateTime.utc(utcDate.year, utcDate.month, utcDate.day);
   final dayJd = julianDay(day);
   // Start from approximate local solar noon.
   double minutes = 720 - 4 * longitude;
   for (var i = 0; i < 4; i++) {
     final p = solarParams(dayJd + minutes / 1440);
-    final ha = hourAngleSunrise(latitude, p.declination);
-    if (ha == null) return null;
+    final ha = hourAngle(p.declination);
+    if (ha == null) {
+      if (i > 0) return null;
+      // Solar midnight before (sunrise) or after (sunset) the noon.
+      minutes = 720 - 4 * (longitude + (rising ? 180 : -180)) -
+          p.equationOfTime;
+      continue;
+    }
     minutes = 720 - 4 * (longitude + (rising ? ha : -ha)) - p.equationOfTime;
   }
+  final p = solarParams(dayJd + minutes / 1440);
+  if (hourAngle(p.declination) == null) return null;
   return _fromJulianDay(dayJd + minutes / 1440);
 }
 
@@ -142,16 +164,7 @@ double? hourAngleAtElevation(
 /// (as [sunEvent]); null if it doesn't that day. Used for golden hour
 /// (+6° to −4°) and blue hour (−4° to −6°).
 DateTime? sunAtElevation(
-    DateTime utcDate, double latitude, double longitude, double elevation,
-    {required bool rising}) {
-  final day = DateTime.utc(utcDate.year, utcDate.month, utcDate.day);
-  final dayJd = julianDay(day);
-  double minutes = 720 - 4 * longitude;
-  for (var i = 0; i < 4; i++) {
-    final p = solarParams(dayJd + minutes / 1440);
-    final ha = hourAngleAtElevation(latitude, p.declination, elevation);
-    if (ha == null) return null;
-    minutes = 720 - 4 * (longitude + (rising ? ha : -ha)) - p.equationOfTime;
-  }
-  return _fromJulianDay(dayJd + minutes / 1440);
-}
+        DateTime utcDate, double latitude, double longitude, double elevation,
+        {required bool rising}) =>
+    _crossing(utcDate, longitude, rising,
+        (declination) => hourAngleAtElevation(latitude, declination, elevation));

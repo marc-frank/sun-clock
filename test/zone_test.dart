@@ -1,5 +1,8 @@
+import 'dart:ui' show Locale;
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:timezone/timezone.dart' as tz;
+import 'package:sun_clock/l10n/l10n.dart';
 import 'package:sun_clock/zone.dart';
 
 /// The map's polygons name some zones by aliases or old names; they must
@@ -26,5 +29,23 @@ void main() {
     final kyiv = zoneAt(50.45, 30.52);
     expect(tz.TZDateTime(kyiv, 2026, 1, 15).timeZoneOffset.inHours, 2);
     expect(tz.TZDateTime(kyiv, 2026, 7, 15).timeZoneOffset.inHours, 3);
+  });
+
+  test('zones are named by their city, at sea by their offset', () {
+    final t = DateTime.utc(2026, 1, 15);
+    expect(zoneLabel(zoneAt(52.52, 13.405), t), 'Berlin');
+    expect(zoneLabel(zoneAt(-34.6, -58.38), t), 'Buenos Aires');
+    // What zoneAt falls back to over the sea at 75° E: Etc/GMT-5 is UTC+5.
+    final sea = tz.getLocation('Etc/GMT-5');
+    expect(isSeaZone(sea), isTrue);
+    expect(zoneLabel(sea, t), 'UTC+5');
+  });
+
+  test('the open sea is named in the app language', () {
+    final sea = tz.getLocation('Etc/GMT-5');
+    final de = lookupAppLocalizations(const Locale('de'));
+    expect(zoneCity(sea, de), de.openSea);
+    expect(zoneCity(sea), 'Open sea');
+    expect(zoneCity(zoneAt(52.52, 13.405), de), 'Berlin');
   });
 }

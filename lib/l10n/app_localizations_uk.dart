@@ -458,6 +458,9 @@ class AppLocalizationsUk extends AppLocalizations {
   String get infoHourLength => 'Тривалість денної або нічної години';
 
   @override
+  String get infoLength => 'Тривалість дня або ночі';
+
+  @override
   String get infoOffset => 'Час сонця попереду чи позаду місцевого';
 
   @override
@@ -465,6 +468,24 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get infoProgress => 'Перебіг дня або ночі';
+
+  @override
+  String get progressBar => 'Смуга';
+
+  @override
+  String get progressTime => 'Час до або після сходу чи заходу';
+
+  @override
+  String get progressPercent => 'Відсотки';
+
+  @override
+  String get countLabel => 'Відлік';
+
+  @override
+  String get countDown => 'Залишилось';
+
+  @override
+  String get countUp => 'Минуло';
 
   @override
   String get sectionLook => 'Вигляд';
@@ -519,6 +540,61 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get widgetSolar => 'істинний сонячний час';
+
+  @override
+  String widgetSunriseIn(String d) {
+    return 'схід через $d';
+  }
+
+  @override
+  String widgetSunsetIn(String d) {
+    return 'захід через $d';
+  }
+
+  @override
+  String widgetIn(String d) {
+    return 'через $d';
+  }
+
+  @override
+  String widgetSinceSunrise(String d) {
+    return '$d від сходу';
+  }
+
+  @override
+  String widgetSinceSunset(String d) {
+    return '$d від заходу';
+  }
+
+  @override
+  String widgetDayLeft(String p) {
+    return 'залишилось $p % дня';
+  }
+
+  @override
+  String widgetNightLeft(String p) {
+    return 'залишилось $p % ночі';
+  }
+
+  @override
+  String widgetDayPassed(String p) {
+    return 'минуло $p % дня';
+  }
+
+  @override
+  String widgetNightPassed(String p) {
+    return 'минуло $p % ночі';
+  }
+
+  @override
+  String widgetDayLength(String d) {
+    return 'день триває $d';
+  }
+
+  @override
+  String widgetNightLength(String d) {
+    return 'ніч триває $d';
+  }
 
   @override
   String widgetOffset(String offset) {
@@ -591,5 +667,89 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get widgetsHelpIos =>
-      'Ці налаштування діють для всіх віджетів Sun Clock на початковому екрані. Віджети на екрані блокування показують час сонця в стилі системи.';
+      'Ці налаштування діють для всіх віджетів Sun Clock. На екрані блокування їм також підпорядковуються рядок відомостей і кільце перебігу, але не кольори й не вибір годинника.';
+
+  @override
+  String get widgetDescription =>
+      'Час сонця і місцевий час, схід, захід та інше';
+
+  @override
+  String get colorWarmBlack => 'Теплий чорний';
+
+  @override
+  String get colorBlack => 'Чорний';
+
+  @override
+  String get colorSlate => 'Графітовий';
+
+  @override
+  String get colorNavy => 'Темно-синій';
+
+  @override
+  String get colorDarkGreen => 'Темно-зелений';
+
+  @override
+  String get colorDarkBrown => 'Темно-коричневий';
+
+  @override
+  String get colorBrown => 'Коричневий';
+
+  @override
+  String get colorBlueGrey => 'Сіро-синій';
+
+  @override
+  String get colorWhite => 'Білий';
+
+  @override
+  String get colorCream => 'Кремовий';
+
+  @override
+  String get colorAmber => 'Бурштиновий';
+
+  @override
+  String get colorLightBlue => 'Блакитний';
+
+  @override
+  String get colorLavender => 'Лавандовий';
+
+  @override
+  String get colorOrange => 'Помаранчевий';
+
+  @override
+  String get colorMint => 'М\'ятний';
+
+  @override
+  String get openSea => 'Відкрите море';
+
+  @override
+  String get followAfterRestartHelpIos =>
+      'Віджети на початковому екрані та екрані блокування стежать за телефоном, поки застосунок закрито, а також після перезавантаження. Потрібен доступ до місцезнаходження «Завжди». Якщо вимкнено, вони зберігають останнє місцезнаходження, доки ви не відкриєте застосунок.';
+
+  @override
+  String get backgroundOffIos =>
+      'Доступ «Завжди» вимкнено, тому віджети зберігають останнє місцезнаходження, доки ви не відкриєте застосунок.';
+
+  @override
+  String get backgroundDisclosureIos =>
+      'Sun Clock отримує ваше місцезнаходження у фоновому режимі, зокрема коли застосунок закрито або він не використовується, щоб час сонця у віджетах на початковому екрані та екрані блокування залишався правильним у поїздках і після перезавантаження телефона.\n\nВаше місцезнаходження використовується лише на цьому телефоні для розрахунку часу сонця. Воно ніколи не залишає телефон і нікому не передається.\n\nКоли iOS запитає, дозвольте доступ до місцезнаходження «Завжди». Якщо не запитає, виберіть «Завжди» в розділі Параметри > Sun Clock > Локація.';
+
+  @override
+  String axisMinutes(String n) {
+    return '$n хв';
+  }
+
+  @override
+  String axisHours(String h) {
+    return '$h год';
+  }
+
+  @override
+  String axisHoursMinutes(String h, String m) {
+    return '$h год $m';
+  }
+
+  @override
+  String chartRange(String label, String min, String max) {
+    return '$label: від $min до $max';
+  }
 }

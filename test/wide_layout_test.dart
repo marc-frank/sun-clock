@@ -36,7 +36,6 @@ void main() {
 
   for (final (name, size, scale) in const [
     ('phone landscape', Size(800, 360), 1.0),
-    ('small phone landscape, large text', Size(640, 320), 1.6),
     ('tablet landscape', Size(1280, 800), 1.0),
     ('tablet portrait', Size(800, 1280), 1.0),
   ]) {
@@ -56,6 +55,26 @@ void main() {
       await tester.pump(const Duration(seconds: 1)); // let the save timer run
     });
   }
+
+  testWidgets('large text on a short landscape phone: one column, full size',
+      (tester) async {
+    // Shrinking the two columns to the screen height would undo the larger
+    // text (at ×1.6 it came out smaller than at ×1), so the clock is one
+    // column at its own size and the page scrolls.
+    await pumpHome(tester, const Size(640, 320), textScale: 1.6);
+    expect(tester.takeException(), isNull);
+    final clock = find.byType(ClockView);
+    final drawn = tester.getRect(clock);
+    expect(drawn.height, closeTo(tester.getSize(clock).height, 0.5),
+        reason: 'not scaled down');
+    expect(drawn.bottom, greaterThan(320), reason: 'taller than the screen');
+    expect(drawn.right, lessThanOrEqualTo(640));
+    expect(tester.getRect(dial).bottom,
+        lessThanOrEqualTo(tester.getRect(find.byType(TimeLines)).top),
+        reason: 'the times under the dial');
+    expect(find.byType(PageView), findsNothing);
+    await tester.pump(const Duration(seconds: 1));
+  });
 
   for (final size in const [
     Size(1280, 800),

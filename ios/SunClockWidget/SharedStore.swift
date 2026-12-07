@@ -8,6 +8,10 @@ import Foundation
 enum SharedStore {
     static let defaultGroup = "group.com.sunriseclock.sunClock"
 
+    /// The widget's kind (SunClockWidget.swift), which the app looks for
+    /// among the placed widgets.
+    static let widgetKind = "SunClockWidget"
+
     /// Sideloading tools (AltStore, SideStore) re-sign the app under the
     /// installer's team and rename its app groups; they list the real ones
     /// in the Info.plist key ALTAppGroups. The extension looks in its own
@@ -37,15 +41,33 @@ enum SharedStore {
         /// The app uses GPS (not a place picked on the map).
         var follow: Bool
         var precise: Bool
+        /// Where the label was made for: the app's position when it set the
+        /// name. Moves are measured from here, so many small steps add up.
+        var labelLat: Double
+        var labelLon: Double
+
+        init(lat: Double, lon: Double, label: String, follow: Bool, precise: Bool,
+             labelLat: Double? = nil, labelLon: Double? = nil) {
+            self.lat = lat
+            self.lon = lon
+            self.label = label
+            self.follow = follow
+            self.precise = precise
+            self.labelLat = labelLat ?? lat
+            self.labelLon = labelLon ?? lon
+        }
     }
 
     static func position() -> Position? {
         let d = defaults
         guard d.object(forKey: "lat") != nil, d.object(forKey: "lon") != nil else { return nil }
+        // Stored before there was an anchor: the position itself.
         return Position(
             lat: d.double(forKey: "lat"), lon: d.double(forKey: "lon"),
             label: d.string(forKey: "label") ?? "",
-            follow: d.bool(forKey: "follow"), precise: d.bool(forKey: "precise"))
+            follow: d.bool(forKey: "follow"), precise: d.bool(forKey: "precise"),
+            labelLat: d.object(forKey: "labelLat") as? Double,
+            labelLon: d.object(forKey: "labelLon") as? Double)
     }
 
     static func save(_ p: Position) {
@@ -55,6 +77,8 @@ enum SharedStore {
         d.set(p.label, forKey: "label")
         d.set(p.follow, forKey: "follow")
         d.set(p.precise, forKey: "precise")
+        d.set(p.labelLat, forKey: "labelLat")
+        d.set(p.labelLon, forKey: "labelLon")
     }
 
     /// Widget settings; one set for all widgets on iOS.
@@ -81,6 +105,13 @@ enum SharedStore {
         set { defaults.set(newValue, forKey: "backgroundLocation") }
     }
 
+    /// The app has asked to upgrade "While Using" to "Always". iOS shows
+    /// that prompt only once; later requests get no answer at all.
+    static var askedAlways: Bool {
+        get { defaults.bool(forKey: "askedAlways") }
+        set { defaults.set(newValue, forKey: "askedAlways") }
+    }
+
     /// The stored position moved to (lat, lon), or nil when it hasn't moved
     /// enough or the app uses a place picked on the map. Same rule as
     /// LocationFollower.kt.
@@ -93,9 +124,17 @@ enum SharedStore {
         }
         let threshold = p.precise ? 0.002 : 0.01
         if abs(lat - p.lat) < threshold && abs(lon - p.lon) < threshold { return nil }
-        let far = abs(lat - p.lat) > 0.25 || abs(lon - p.lon) > 0.25
-        let label = (far || p.label.isEmpty) ? coordLabel(lat, lon, precise: p.precise) : p.label
-        return Position(lat: lat, lon: lon, label: label, follow: p.follow, precise: p.precise)
+        // The place name came from the app's time-zone lookup at (labelLat,
+        // labelLon); drop it once the phone is more than ~25 km from there,
+        // however small the steps. Coordinates follow every move.
+        let coords = p.label.isEmpty || p.label == coordLabel(p.lat, p.lon, precise: p.precise)
+        let far = abs(lat - p.labelLat) > 0.25 || abs(lon - p.labelLon) > 0.25
+        if far || coords {
+            return Position(lat: lat, lon: lon, label: coordLabel(lat, lon, precise: p.precise),
+                            follow: p.follow, precise: p.precise)
+        }
+        return Position(lat: lat, lon: lon, label: p.label, follow: p.follow, precise: p.precise,
+                        labelLat: p.labelLat, labelLon: p.labelLon)
     }
 
     static func coordLabel(_ lat: Double, _ lon: Double, precise: Bool) -> String {

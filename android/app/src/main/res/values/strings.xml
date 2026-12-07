@@ -25,9 +25,22 @@
     <string name="channel_description">Shows the current sun time in the status bar.</string>
     <string name="widget_name_sun">Sun time</string>
     <string name="widget_name_local">Local time</string>
+    <!-- What TalkBack reads for the sun clock; %1$s is its time, e.g. 14:27. -->
+    <string name="widget_sun_spoken">Sun time %1$s</string>
     <string name="widget_offset_ahead">sun time %1$s ahead</string>
     <string name="widget_offset_behind">sun time %1$s behind</string>
     <string name="widget_offset_same">sun time in step</string>
     <string name="notif_day_hour">day hour = %1$d min</string>
     <string name="notif_night_hour">night hour = %1$d min</string>
+    <!-- Countdown (%1$s is a duration, e.g. 2 h 14 min) and percentages
+         (%1$d) of the current day or night, counting down or up. -->
+    <string name="widget_in">in %1$s</string>
+    <string name="widget_since_sunrise">%1$s since sunrise</string>
+    <string name="widget_since_sunset">%1$s since sunset</string>
+    <string name="widget_day_left">%1$d %% of day left</string>
+    <string name="widget_night_left">%1$d %% of night left</string>
+    <string name="widget_day_passed">%1$d %% of day passed</string>
+    <string name="widget_night_passed">%1$d %% of night passed</string>
+    <string name="widget_day_length">day lasts %1$s</string>
+    <string name="widget_night_length">night lasts %1$s</string>
 </resources>

@@ -18,9 +18,17 @@ data class WidgetConfig(
     val dayNight: Boolean = true,
     val next: Boolean = true,
     val hourLength: Boolean = false,
+    /** How long the current day or night lasts. */
+    val dayLength: Boolean = false,
     val offset: Boolean = false,
     val place: Boolean = false,
+    /** Time until the next sunrise or sunset, or since the last one. */
+    val switchTime: Boolean = false,
+    /** Percentage of the day or night left or passed. */
+    val percent: Boolean = false,
     val progress: Boolean = false,
+    /** "down" (what is left) or "up" (what has passed), for the three above. */
+    val count: String = "down",
     val background: Int = 0xFF1C1B17.toInt(),
     /** Corner radius in dp: 0, 8, 16 or 28. */
     val corners: Int = 16,
@@ -35,18 +43,25 @@ data class WidgetConfig(
     /** The large (or left) clock: true for sun time. */
     val primaryIsSun get() = if (both) first != "local" else clocks != "local"
 
+    val countsDown get() = count != "up"
+
     fun toMap(): Map<String, Any> = mapOf(
         "clocks" to clocks, "layout" to layout, "first" to first,
         "labels" to labels, "dayNight" to dayNight, "next" to next,
-        "hourLength" to hourLength, "offset" to offset, "place" to place,
-        "progress" to progress, "background" to background, "corners" to corners,
+        "hourLength" to hourLength, "dayLength" to dayLength, "offset" to offset,
+        "place" to place, "switchTime" to switchTime, "percent" to percent,
+        "progress" to progress, "count" to count,
+        "background" to background, "corners" to corners,
         "autoColors" to autoColors, "timeColor" to timeColor, "textColor" to textColor,
     )
 
     companion object {
         private val CORNERS = setOf(0, 8, 16, 28)
 
-        /** Unknown or malformed values fall back to the defaults. */
+        /**
+         * Unknown or malformed values fall back to the defaults. Settings
+         * saved before there was a direction keep their bar filling up.
+         */
         fun from(m: Map<String, Any?>): WidgetConfig {
             val d = WidgetConfig()
             fun s(k: String, allowed: Set<String>, def: String) =
@@ -54,6 +69,7 @@ data class WidgetConfig(
             fun b(k: String, def: Boolean) = m[k] as? Boolean ?: def
             // Dart sends colours above 2^31 as Long.
             fun i(k: String, def: Int) = (m[k] as? Number)?.toLong()?.toInt() ?: def
+            val progress = b("progress", d.progress)
             return WidgetConfig(
                 clocks = s("clocks", setOf("sun", "local", "both"), d.clocks),
                 layout = s("layout", setOf("stacked", "side"), d.layout),
@@ -62,9 +78,16 @@ data class WidgetConfig(
                 dayNight = b("dayNight", d.dayNight),
                 next = b("next", d.next),
                 hourLength = b("hourLength", d.hourLength),
+                dayLength = b("dayLength", d.dayLength),
                 offset = b("offset", d.offset),
                 place = b("place", d.place),
-                progress = b("progress", d.progress),
+                switchTime = b("switchTime", d.switchTime),
+                percent = b("percent", d.percent),
+                progress = progress,
+                count = s(
+                    "count", setOf("down", "up"),
+                    if ("count" in m || !progress) d.count else "up",
+                ),
                 background = i("background", d.background),
                 corners = i("corners", d.corners).takeIf { it in CORNERS } ?: d.corners,
                 autoColors = b("autoColors", d.autoColors),
@@ -122,5 +145,44 @@ object WidgetStore {
         val keys = prefs(c).all.keys
         for (id in ids) keys.filter { it.startsWith("$id.") }.forEach(e::remove)
         e.apply()
+    }
+
+    /**
+     * Widgets restored from a backup or moved to a new launcher get new
+     * ids: their settings move from each old id to its new one.
+     */
+    fun restore(c: Context, oldIds: IntArray, newIds: IntArray) {
+        val e = prefs(c).edit()
+        for ((k, v) in restoredEntries(prefs(c).all, oldIds, newIds)) {
+            when (v) {
+                null -> e.remove(k)
+                is Boolean -> e.putBoolean(k, v)
+                is Int -> e.putInt(k, v)
+                is String -> e.putString(k, v)
+            }
+        }
+        e.apply()
+    }
+
+    /**
+     * The changes [restore] makes to the stored [all]: every setting of
+     * the old and new ids is removed (null) and each old id's settings are
+     * written under its new id. Read in full first, so swapped ids (5 -> 6,
+     * 6 -> 5) can't overwrite each other, and a later widget that gets an
+     * old id doesn't inherit stale settings.
+     */
+    internal fun restoredEntries(
+        all: Map<String, *>, oldIds: IntArray, newIds: IntArray,
+    ): Map<String, Any?> {
+        val out = mutableMapOf<String, Any?>()
+        val prefixes = (oldIds + newIds).map { "$it." }
+        for (k in all.keys) if (prefixes.any { k.startsWith(it) }) out[k] = null
+        for (i in 0 until minOf(oldIds.size, newIds.size)) {
+            val from = "${oldIds[i]}."
+            for ((k, v) in all) {
+                if (k.startsWith(from)) out["${newIds[i]}." + k.removePrefix(from)] = v
+            }
+        }
+        return out
     }
 }

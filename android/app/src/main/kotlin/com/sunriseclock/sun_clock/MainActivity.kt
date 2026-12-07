@@ -83,6 +83,16 @@ open class MainActivity : FlutterActivity() {
                         LocationFollower.sync(this)
                         result.success(null)
                     }
+                    // The stored position (null if none), which the background
+                    // follower may have moved since the app last saved its own.
+                    "getPosition" -> result.success(
+                        SunClockStore.load(this)?.let {
+                            mapOf(
+                                "lat" to it.lat, "lon" to it.lon,
+                                "label" to it.label, "follow" to it.followLocation,
+                            )
+                        },
+                    )
                     "start" -> {
                         SunClockStore.save(this, params(call))
                         SunClockStore.setEnabled(this, true)
@@ -162,20 +172,29 @@ open class MainActivity : FlutterActivity() {
         }
     }
 
-    private fun params(call: MethodCall) = ClockParams(
-        lat = call.argument<Double>("lat")!!,
-        lon = call.argument<Double>("lon")!!,
-        label = call.argument<String>("label") ?: "",
-        followLocation = call.argument<Boolean>("followLocation") == true,
-        precise = call.argument<Boolean>("precise") == true,
-    )
+    /** The app's position; its label was made for exactly this point. */
+    private fun params(call: MethodCall): ClockParams {
+        val lat = call.argument<Double>("lat")!!
+        val lon = call.argument<Double>("lon")!!
+        return ClockParams(
+            lat = lat,
+            lon = lon,
+            label = call.argument<String>("label") ?: "",
+            followLocation = call.argument<Boolean>("followLocation") == true,
+            precise = call.argument<Boolean>("precise") == true,
+            labelLat = lat,
+            labelLon = lon,
+        )
+    }
 
     private fun requestNotifications(result: MethodChannel.Result) {
         if (Build.VERSION.SDK_INT < 33 ||
             checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) ==
             PackageManager.PERMISSION_GRANTED
         ) {
-            result.success(true)
+            // Allowed, but notifications or the channel may still be
+            // switched off in system settings: then the app says so.
+            result.success(SunClockService.canShow(this))
             return
         }
         pendingPermission?.success(false)

@@ -41,6 +41,27 @@ class SolarCalcTest {
     }
 
     @Test
+    fun keepsTheLastSunriseBeforeTheMidnightSun() {
+        // Tromsø: at the noon of 18 May the declination already says "no
+        // sunrise", but at the sunrise itself (22:51 UTC the evening before)
+        // the sun still dips. Printed by lib/solar.dart.
+        val rise = SolarCalc.sunEvent(ms("2026-05-18T00:00:00Z"), 69.65, 18.96, rising = true)
+        assertNotNull(rise)
+        assertEquals(ms("2026-05-17T22:51:05.589Z").toDouble(), rise!!.toDouble(), 2.0)
+        val set = SolarCalc.sunEvent(ms("2026-07-25T00:00:00Z"), 69.65, 18.96, rising = false)
+        assertNotNull(set)
+        assertEquals(ms("2026-07-25T22:37:40.697Z").toDouble(), set!!.toDouble(), 2.0)
+        // The night between them reads as night, not as polar-day solar time.
+        val now = ms("2026-05-17T22:40:00Z")
+        val r = SunTime.read(now, SolarCalc.build(69.65, 18.96, now, ""))!!
+        assertNotNull(r.next)
+        assertEquals(false, r.isDay)
+        // Polar night still has none.
+        assertNull(SolarCalc.sunEvent(ms("2026-12-15T00:00:00Z"), 69.65, 18.96, rising = true))
+        assertNull(SolarCalc.sunEvent(ms("2026-12-15T00:00:00Z"), 69.65, 18.96, rising = false))
+    }
+
+    @Test
     fun polarDayHasNoEventsButANoon() {
         val day = ms("2026-06-21T00:00:00Z")
         assertNull(SolarCalc.sunEvent(day, 78.22, 15.65, rising = true))

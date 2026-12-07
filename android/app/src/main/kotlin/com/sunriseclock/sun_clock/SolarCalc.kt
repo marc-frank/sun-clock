@@ -55,15 +55,28 @@ object SolarCalc {
 
     private fun dayStart(utcMillis: Long) = Math.floorDiv(utcMillis, DAY_MS) * DAY_MS
 
-    /** Sunrise or sunset (UTC millis) of the solar day of [utcMillis]'s UTC date. */
+    /**
+     * Sunrise or sunset (UTC millis) of the solar day of [utcMillis]'s UTC date.
+     * Like lib/solar.dart: when the first, noon-based pass finds no event
+     * (next to polar day the sun only just dips at solar midnight), start
+     * again from solar midnight on the event's side, and keep the event only
+     * if it still exists at the converged time.
+     */
     fun sunEvent(utcMillis: Long, lat: Double, lon: Double, rising: Boolean): Long? {
         val dayJd = julianDay(dayStart(utcMillis))
         var minutes = 720 - 4 * lon
-        repeat(4) {
+        for (i in 0 until 4) {
             val (decl, eqTime) = solarParams(dayJd + minutes / 1440)
-            val ha = hourAngleSunrise(lat, decl) ?: return null
+            val ha = hourAngleSunrise(lat, decl)
+            if (ha == null) {
+                if (i > 0) return null
+                minutes = 720 - 4 * (lon + if (rising) 180.0 else -180.0) - eqTime
+                continue
+            }
             minutes = 720 - 4 * (lon + if (rising) ha else -ha) - eqTime
         }
+        val (decl, _) = solarParams(dayJd + minutes / 1440)
+        if (hourAngleSunrise(lat, decl) == null) return null
         return fromJulianDay(dayJd + minutes / 1440)
     }
 
@@ -76,11 +89,15 @@ object SolarCalc {
         return fromJulianDay(dayJd + minutes / 1440)
     }
 
-    /** Sun events and noons from yesterday to [days] days ahead. */
+    /**
+     * Sun events and noons from two days back to [days] days ahead. Two days
+     * back, because near 180° W a UTC date's noon falls on the next date, so
+     * the noon before [now] can belong to the date before yesterday.
+     */
     fun build(lat: Double, lon: Double, now: Long, label: String, days: Int = 14): SunData {
         val events = mutableListOf<Pair<Long, Boolean>>()
         val noons = mutableListOf<Long>()
-        for (d in -1..days) {
+        for (d in -2..days) {
             val day = now + d * DAY_MS
             sunEvent(day, lat, lon, true)?.let { events.add(Pair(it, true)) }
             sunEvent(day, lat, lon, false)?.let { events.add(Pair(it, false)) }

@@ -13,7 +13,12 @@ import WidgetKit
 @main
 @objc class AppDelegate: FlutterAppDelegate, CLLocationManagerDelegate {
     private let location = CLLocationManager()
+    /// The open requestBackgroundLocation call and its number, so a late
+    /// answer for an older request can't answer a newer one.
     private var pendingAlways: FlutterResult?
+    private var alwaysRequestId = 0
+    private var alwaysPromptShown = false
+    private var alwaysObservers: [NSObjectProtocol] = []
 
     override func application(
         _ application: UIApplication,
@@ -33,6 +38,11 @@ import WidgetKit
         // significant location change.
         location.delegate = self
         syncLocation()
+        // Widgets are mostly removed while the app is closed: check again
+        // whenever it comes to the front.
+        _ = NotificationCenter.default.addObserver(
+            forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main
+        ) { [weak self] _ in self?.syncLocation() }
         return super.application(application, didFinishLaunchingWithOptions: launchOptions)
     }
 
@@ -49,14 +59,35 @@ import WidgetKit
         case "setPosition", "start":
             let a = args(call)
             if let lat = a["lat"] as? Double, let lon = a["lon"] as? Double {
-                SharedStore.save(.init(
+                // The app looked up the label for this very point.
+                let incoming = SharedStore.Position(
                     lat: lat, lon: lon, label: a["label"] as? String ?? "",
                     follow: a["followLocation"] as? Bool ?? false,
-                    precise: a["precise"] as? Bool ?? false))
-                reloadWidgets()
+                    precise: a["precise"] as? Bool ?? false)
+                let stored = SharedStore.position()
+                // Relaunched in the background for a location change, the app
+                // starts from the position it saved itself, which is older
+                // than the one the follower just stored: keep that one.
+                let behind = UIApplication.shared.applicationState == .background
+                    && incoming.follow && stored?.follow == true
+                // Only on a change: every reload counts against WidgetKit's
+                // daily budget.
+                if !behind && incoming != stored {
+                    SharedStore.save(incoming)
+                    reloadWidgets()
+                }
                 syncLocation()
             }
             result(nil)
+        case "getPosition":
+            // What the widget uses; the follower may have moved it while the
+            // app was closed.
+            if let p = SharedStore.position() {
+                let m: [String: Any] = ["lat": p.lat, "lon": p.lon, "label": p.label, "follow": p.follow]
+                result(m)
+            } else {
+                result(nil)
+            }
         case "stop", "setTextChip", "openPromotionSettings", "setLanguage":
             result(nil)
         case "textChipStatus":
@@ -64,19 +95,20 @@ import WidgetKit
         case "backgroundLocationStatus":
             result(["optedIn": SharedStore.backgroundOptIn, "granted": alwaysGranted])
         case "requestBackgroundLocation":
-            if alwaysGranted {
+            // iOS shows no prompt when the user has already decided; answer
+            // at once then, so the app can point to Settings.
+            switch location.authorizationStatus {
+            case .authorizedAlways:
                 result(true)
-                return
-            }
-            pendingAlways?(false)
-            pendingAlways = result
-            location.requestAlwaysAuthorization()
-            // iOS shows no prompt when the user already decided; then the
-            // delegate isn't called and this answers instead.
-            DispatchQueue.main.asyncAfter(deadline: .now() + 20) { [weak self] in
-                guard let self = self, let r = self.pendingAlways else { return }
-                self.pendingAlways = nil
-                r(self.alwaysGranted)
+            case .denied, .restricted:
+                result(false)
+            case .authorizedWhenInUse where SharedStore.askedAlways:
+                result(false)
+            default:
+                if location.authorizationStatus == .authorizedWhenInUse {
+                    SharedStore.askedAlways = true
+                }
+                beginAlwaysRequest(result)
             }
         case "setBackgroundLocation":
             SharedStore.backgroundOptIn = args(call)["on"] as? Bool == true
@@ -94,19 +126,27 @@ import WidgetKit
             WidgetCenter.shared.getCurrentConfigurations { r in
                 var placed = false
                 if case .success(let infos) = r {
-                    placed = infos.contains { $0.kind == "SunClockWidget" }
+                    placed = infos.contains { $0.kind == SharedStore.widgetKind }
                 }
                 DispatchQueue.main.async { result(placed ? [0] : [Int]()) }
             }
         case "getConfig":
             result(SharedStore.config())
+        // Saved and reloaded only when changed: the app sends both on every
+        // start, also in the background, and reloads count against
+        // WidgetKit's daily budget.
         case "setConfig":
-            if let c = args(call)["config"] as? [String: Any] { SharedStore.saveConfig(c) }
-            reloadWidgets()
+            if let c = args(call)["config"] as? [String: Any],
+               !(SharedStore.config() as NSDictionary).isEqual(c as NSDictionary) {
+                SharedStore.saveConfig(c)
+                reloadWidgets()
+            }
             result(nil)
         case "setTexts":
-            if let t = args(call)["texts"] as? [String: String] { SharedStore.saveTexts(t) }
-            reloadWidgets()
+            if let t = args(call)["texts"] as? [String: String], t != SharedStore.texts() {
+                SharedStore.saveTexts(t)
+                reloadWidgets()
+            }
             result(nil)
         case "pin":
             result(false) // iOS has no API to add a widget for the user
@@ -139,29 +179,91 @@ import WidgetKit
         location.authorizationStatus == .authorizedAlways
     }
 
-    /// Significant-change monitoring: low power, about every 500 m or more,
-    /// and iOS relaunches the app for it. Only when opted in, "Always" is
-    /// granted and the app uses GPS rather than a place from the map.
-    private func syncLocation() {
-        let want = SharedStore.backgroundOptIn && alwaysGranted &&
+    /// Asks for "Always" and answers once the user has decided: when the
+    /// permission changes, or shortly after the app is active again behind
+    /// the prompt ("Keep Only While Using" changes nothing, so the delegate
+    /// isn't called). If no prompt took the app out of the front within 2 s,
+    /// iOS showed none: answer then. No long timeout that could answer while
+    /// the user is still reading the prompt.
+    private func beginAlwaysRequest(_ result: @escaping FlutterResult) {
+        finishAlways(alwaysRequestId) // an older request gets the current state
+        alwaysRequestId += 1
+        let id = alwaysRequestId
+        pendingAlways = result
+        alwaysPromptShown = false
+        let nc = NotificationCenter.default
+        alwaysObservers = [
+            nc.addObserver(forName: UIApplication.willResignActiveNotification,
+                           object: nil, queue: .main) { [weak self] _ in
+                self?.alwaysPromptShown = true
+            },
+            nc.addObserver(forName: UIApplication.didBecomeActiveNotification,
+                           object: nil, queue: .main) { [weak self] _ in
+                // A changed permission may arrive just after this.
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { self?.finishAlways(id) }
+            },
+        ]
+        location.requestAlwaysAuthorization()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self] in
+            guard let self = self, !self.alwaysPromptShown else { return }
+            self.finishAlways(id)
+        }
+    }
+
+    /// Answers request [id] if it is still the open one.
+    private func finishAlways(_ id: Int) {
+        guard id == alwaysRequestId, let r = pendingAlways else { return }
+        pendingAlways = nil
+        alwaysObservers.forEach { NotificationCenter.default.removeObserver($0) }
+        alwaysObservers = []
+        r(alwaysGranted)
+    }
+
+    /// Opted in, "Always" granted and the app uses GPS rather than a place
+    /// from the map.
+    private var wantsLocation: Bool {
+        SharedStore.backgroundOptIn && alwaysGranted &&
             (SharedStore.position()?.follow ?? false) &&
             CLLocationManager.significantLocationChangeMonitoringAvailable()
-        if want {
-            location.startMonitoringSignificantLocationChanges()
-        } else {
+    }
+
+    /// Significant-change monitoring: low power, about every 500 m or more,
+    /// and iOS relaunches the app for it. Only while a widget is placed: on
+    /// iOS the widget is the only user of the position while the app is
+    /// closed (Android also stops without widgets and status-bar clock).
+    private func syncLocation() {
+        guard wantsLocation else {
             location.stopMonitoringSignificantLocationChanges()
+            return
+        }
+        WidgetCenter.shared.getCurrentConfigurations { [weak self] r in
+            DispatchQueue.main.async {
+                guard let self = self else { return }
+                // Unknown (an error) counts as placed: better to keep
+                // following than to stop by mistake. Not starting is no
+                // option either: an app relaunched for a location change
+                // must start the service again to be handed that change.
+                var placed = true
+                if case .success(let infos) = r {
+                    placed = infos.contains { $0.kind == SharedStore.widgetKind }
+                }
+                if self.wantsLocation && placed {
+                    self.location.startMonitoringSignificantLocationChanges()
+                } else {
+                    self.location.stopMonitoringSignificantLocationChanges()
+                }
+            }
         }
     }
 
     func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
-        if let r = pendingAlways, manager.authorizationStatus != .notDetermined {
-            pendingAlways = nil
-            r(alwaysGranted)
-        }
+        if manager.authorizationStatus != .notDetermined { finishAlways(alwaysRequestId) }
         syncLocation()
     }
 
     func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
+        // Stops at the first event after the last widget was removed.
+        syncLocation()
         guard let l = locations.last,
               l.timestamp.timeIntervalSinceNow > -6 * 3600,
               let p = SharedStore.position(),

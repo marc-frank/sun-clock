@@ -21,10 +21,13 @@ String hms(Duration d) =>
 
 String hm(DateTime t) => '${two(t.hour)}:${two(t.minute)}';
 
-/// Fractional hours → "HH:MM".
+/// Fractional hours → "HH:MM", cut to the minute like [hm] and the widgets'
+/// time formats, so one sunrise reads the same everywhere. Hours outside
+/// 0..24 wrap around midnight.
 String hoursToHm(double h) {
-  final m = (h * 60).round();
-  return '${two((m ~/ 60) % 24)}:${two(m % 60)}';
+  // The small nudge keeps 7.7 h (07:42 in binary, 461.99999 min) on 07:42.
+  final m = (h * 60 + 1e-6).floor() % 1440; // % is never negative in Dart
+  return '${two(m ~/ 60)}:${two(m % 60)}';
 }
 
 String coord(double v, String pos, String neg, {int decimals = 3}) =>
@@ -93,6 +96,19 @@ class _TickerState extends State<Ticker> {
   Widget build(BuildContext context) => widget.builder(context, DateTime.now());
 }
 
+/// How much larger the system makes text, as one number. Read at body
+/// text size, since with Android 14's nonlinear scaling small and large
+/// text grow by different factors.
+double textScaleOf(BuildContext context) =>
+    MediaQuery.textScalerOf(context).scale(16) / 16;
+
+/// Natural height of the wide [ClockView] with a dial of [dial] px at
+/// [textScale], measured with the default theme: the right-hand column has
+/// about 88 px of buttons and gaps and 184 px of text (with the golden and
+/// blue hour lines), the dial group 24 px of gap and 84 px of text.
+double wideClockHeight(double dial, double textScale) =>
+    math.max(88 + 184 * textScale, dial + 24 + 84 * textScale);
+
 /// Dial diameter for a screen of [screen] logical pixels: as large as fits
 /// beside the text of the first screen (which grows with [textScale]),
 /// between 120 and 300, and never wider than [maxWidth].
@@ -122,6 +138,11 @@ class ClockView extends StatefulWidget {
   final bool approximate;
   final VoidCallback? onLocationTap;
 
+  /// Why GPS gives no fix ("Location services are turned off."), shown
+  /// under the place, with a retry button when [onRetry] is given.
+  final String? warning;
+  final VoidCallback? onRetry;
+
   /// Landscape or tablet: the dial and sun time on the left, the other
   /// times and the place on the right. The caller scales it to fit.
   final bool wide;
@@ -134,6 +155,8 @@ class ClockView extends StatefulWidget {
     required this.sourceLabel,
     this.approximate = false,
     this.onLocationTap,
+    this.warning,
+    this.onRetry,
     this.wide = false,
     this.wideDial = 300,
   });
@@ -156,22 +179,33 @@ class _ClockViewState extends State<ClockView> {
   // Golden and blue hours change with the local day and the place.
   final _light = LightHoursCache();
 
-  // The dial's screen-reader label, renewed at most once a minute (or when
-  // the place changes) so the reader is not flooded with changes.
+  // The dial's screen-reader label, renewed at most once a minute so the
+  // reader is not flooded with changes; at once when the place, the
+  // language, day and night or the mode change, which it also names.
   String? _label;
   DateTime? _labelTime;
   double? _labelLat, _labelLon;
+  Locale? _labelLocale;
+  bool? _labelIsDay;
+  SunClockMode? _labelMode;
 
   String _labelFor(DateTime now, SunClockReading r) {
+    final locale = Localizations.maybeLocaleOf(context);
     final stale = _labelTime == null ||
         now.difference(_labelTime!).abs() >= const Duration(minutes: 1) ||
         _labelLat != widget.lat ||
-        _labelLon != widget.lon;
+        _labelLon != widget.lon ||
+        _labelLocale != locale ||
+        _labelIsDay != r.isDay ||
+        _labelMode != r.mode;
     if (stale) {
       _label = dialLabel(context.l10n, r);
       _labelTime = now;
       _labelLat = widget.lat;
       _labelLon = widget.lon;
+      _labelLocale = locale;
+      _labelIsDay = r.isDay;
+      _labelMode = r.mode;
     }
     return _label!;
   }
@@ -188,7 +222,7 @@ class _ClockViewState extends State<ClockView> {
 
       final mq = MediaQuery.of(context);
       final screen = mq.padding.deflateSize(mq.size);
-      final textScale = mq.textScaler.scale(16) / 16;
+      final textScale = textScaleOf(context);
 
       // Dial, sun time and day/night read as one label, renewed once a
       // minute instead of with every tick.
@@ -201,7 +235,8 @@ class _ClockViewState extends State<ClockView> {
               SizedBox.square(
                 dimension: widget.wideDial,
                 child: CustomPaint(
-                    painter: DialPainter(r.sunTime, theme, bands: bands)),
+                    painter: DialPainter(r.sunTime, theme,
+                        bands: bands, isDay: r.isDay)),
               )
             else
               LayoutBuilder(builder: (context, box) {
@@ -210,7 +245,8 @@ class _ClockViewState extends State<ClockView> {
                   width: d,
                   height: d,
                   child: CustomPaint(
-                      painter: DialPainter(r.sunTime, theme, bands: bands)),
+                      painter: DialPainter(r.sunTime, theme,
+                          bands: bands, isDay: r.isDay)),
                 );
               }),
             const SizedBox(height: 24),
@@ -251,14 +287,14 @@ class _ClockViewState extends State<ClockView> {
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
               child: Text(
                 '${coords(lat, lon, approximate: widget.approximate)}\n'
-                '${zone.name} (${utcOffsetLabel(now, zone)}) · '
-                '${widget.sourceLabel}',
+                '${_zoneLine(now, zone)} · ${widget.sourceLabel}',
                 textAlign: TextAlign.center,
                 style: muted,
               ),
             ),
           ),
         ),
+        if (widget.warning != null) _warningLine(context, widget.warning!),
       ];
 
       if (widget.wide) {
@@ -277,6 +313,32 @@ class _ClockViewState extends State<ClockView> {
         ...info,
       ]);
     });
+  }
+
+  /// "Berlin (UTC+1)"; at sea just "UTC+5", which already names the zone.
+  static String _zoneLine(DateTime now, tz.Location zone) => isSeaZone(zone)
+      ? utcOffsetLabel(now, zone)
+      : '${zoneLabel(zone, now)} (${utcOffsetLabel(now, zone)})';
+
+  /// The GPS problem under the place: without it, a stored position would
+  /// quietly pass for a current one.
+  Widget _warningLine(BuildContext context, String text) {
+    final theme = Theme.of(context);
+    final color = theme.colorScheme.error;
+    return Wrap(
+      alignment: WrapAlignment.center,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        Icon(Icons.location_off, size: 16, color: color),
+        const SizedBox(width: 6),
+        Text(text,
+            textAlign: TextAlign.center,
+            style: theme.textTheme.bodySmall?.copyWith(color: color)),
+        if (widget.onRetry != null)
+          TextButton(
+              onPressed: widget.onRetry, child: Text(context.l10n.retry)),
+      ],
+    );
   }
 
   /// "Golden hour 07:05–08:10 · 15:22–16:40" and the blue hour, each with
@@ -405,8 +467,16 @@ class DialPainter extends CustomPainter {
 
   /// Golden and blue hours, drawn as bands along the rim.
   final List<DialBand> bands;
+
+  /// Colours the hour hand like the day/night text and the widgets. In
+  /// polar day or night the dial shows solar time, so the hand's position
+  /// says nothing about day or night. Null: by position (06–18 is day).
+  final bool? isDay;
   DialPainter(this.sunTime, this.theme,
-      {this.labels = true, this.minuteHands = true, this.bands = const []});
+      {this.labels = true,
+      this.minuteHands = true,
+      this.bands = const [],
+      this.isDay});
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -495,7 +565,8 @@ class DialPainter extends CustomPainter {
     final hours = micros / Duration.microsecondsPerHour;
     final a = angle(hours);
     final dir = Offset(math.cos(a), math.sin(a));
-    final handColor = hours >= 6 && hours < 18 ? dayColor : nightColor;
+    final handColor =
+        (isDay ?? (hours >= 6 && hours < 18)) ? dayColor : nightColor;
     canvas.drawLine(
         c,
         c + dir * (radius - 22 * scale),
@@ -527,5 +598,7 @@ class DialPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(DialPainter old) =>
-      old.sunTime != sunTime || !identical(old.bands, bands);
+      old.sunTime != sunTime ||
+      old.isDay != isDay ||
+      !identical(old.bands, bands);
 }

@@ -42,9 +42,33 @@ class SunTimePolarTest {
         // Tromsø in June: the sun does not set.
         val (noon, midnight) = readAtSolarNoonAndMidnight(69.65, 18.96, "2026-06-21T00:00:00Z")
         assertNull(midnight.next)
-        assertEquals(0.0, midnight.sunMinutes % 1440.0, 0.5)
+        // Noon + 12 h is a few seconds short of the middle of the two noons.
+        val m = midnight.sunMinutes
+        assertEquals(0.0, minOf(m, 1440.0 - m), 0.5)
         assertTrue(noon.isDay)
         assertTrue(midnight.isDay)
+    }
+
+    @Test
+    fun fallbackIsContinuousAcrossUtcMidnight() {
+        // Utqiaġvik in polar night: noons move by about 30 s a day, so a
+        // fixed noon per day would step back. Same rule as the app.
+        val lat = 71.29
+        val lon = -156.79
+        val start = ms("2026-12-20T00:00:00Z")
+        val data = SolarCalc.build(lat, lon, start, "")
+        var last = SunTime.read(start, data)!!.sunMinutes
+        for (i in 1..2 * 24 * 60) {
+            val r = SunTime.read(start + i * 60_000L, data)!!
+            assertNull(r.next)
+            assertFalse(r.stale)
+            val step = ((r.sunMinutes - last) % 1440.0 + 1440.0) % 1440.0
+            assertEquals("minute $i", 1.0, step, 0.002)
+            assertEquals(60_000.0, r.msPerSunMinute, 30.0)
+            last = r.sunMinutes
+        }
+        val noon = SolarCalc.solarNoon(ms("2026-12-21T00:00:00Z"), lon)
+        assertEquals(720.0, SunTime.read(noon, data)!!.sunMinutes, 1e-6)
     }
 
     @Test
